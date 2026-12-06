@@ -201,8 +201,18 @@ function readZipDirectory(bytes: Uint8Array): Map<string, ZipEntry> {
   return directory;
 }
 
-async function readZipEntry(bytes: Uint8Array, entry?: ZipEntry): Promise<Uint8Array | null> {
-  if (!entry || entry.uncompressedSize > MAX_XML_BYTES) return null;
+type ZipBudget = { remaining: number };
+
+async function readZipEntry(
+  bytes: Uint8Array,
+  entry: ZipEntry | undefined,
+  budget: ZipBudget,
+): Promise<Uint8Array | null> {
+  if (
+    !entry ||
+    entry.uncompressedSize > MAX_XML_BYTES ||
+    entry.uncompressedSize > budget.remaining
+  ) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const start = entry.localOffset;
   if (start + 30 > bytes.length || readU32(view, start) !== 0x04034b50) return null;
@@ -215,6 +225,7 @@ async function readZipEntry(bytes: Uint8Array, entry?: ZipEntry): Promise<Uint8A
 
   const payload = bytes.subarray(dataStart, dataEnd);
   if (entry.method === 0) {
+    budget.remaining -= payload.byteLength;
     return payload.slice();
   }
   if (entry.method !== 8 || typeof DecompressionStream === "undefined") {
@@ -244,6 +255,7 @@ async function readZipEntry(bytes: Uint8Array, entry?: ZipEntry): Promise<Uint8A
       output.set(chunk, position);
       position += chunk.byteLength;
     }
+    budget.remaining -= output.byteLength;
     return output;
   } catch {
     return null;
@@ -264,8 +276,9 @@ async function zipXml(
   bytes: Uint8Array,
   directory: Map<string, ZipEntry>,
   path: string,
+  budget: ZipBudget,
 ): Promise<Document | null> {
-  const data = await readZipEntry(bytes, directory.get(path));
+  const data = await readZipEntry(bytes, directory.get(path), budget);
   return data ? parseXml(decoder.decode(data)) : null;
 }
 
@@ -281,8 +294,9 @@ async function extractWordDocument(bytes: Uint8Array): Promise<string> {
   ];
 
   const output: string[] = [];
+  const budget: ZipBudget = { remaining: 16 * 1024 * 1024 };
   for (const path of paths) {
-    const doc = await zipXml(bytes, directory, path);
+    const doc = await zipXml(bytes, directory, path, budget);
     if (!doc) continue;
     const paragraphs = elements(doc, "p")
       .map((paragraph) => elementsIn(paragraph, "t").map((node) => node.textContent ?? "").join(""))
@@ -305,11 +319,12 @@ async function extractPresentation(bytes: Uint8Array): Promise<string> {
     })
     .filter((item): item is { name: string; index: number } => item !== null)
     .sort((a, b) => a.index - b.index)
-    .slice(0, 200);
+    .slice(0, 30);
 
   const output: string[] = [];
+  const budget: ZipBudget = { remaining: 16 * 1024 * 1024 };
   for (const slide of slides) {
-    const doc = await zipXml(bytes, directory, slide.name);
+    const doc = await zipXml(bytes, directory, slide.name, budget);
     if (!doc) continue;
     const paragraphs = elements(doc, "p")
       .map((paragraph) => elementsIn(paragraph, "t").map((node) => node.textContent ?? "").join(""))
@@ -332,7 +347,8 @@ async function extractSpreadsheet(bytes: Uint8Array): Promise<string> {
     if (id && target) relationshipTargets.set(id, normalizeZipPath("xl/" + target));
   }
 
-  const sharedStringsDoc = await zipXml(bytes, directory, "xl/sharedStrings.xml");
+  const budget: ZipBudget = { remaining: 16 * 1024 * 1024 };
+  const sharedStringsDoc = await zipXml(bytes, directory, "xl/sharedStrings.xml", budget);
   const sharedStrings = sharedStringsDoc
     ? elements(sharedStringsDoc, "si").map((item) =>
         elementsIn(item, "t").map((node) => node.textContent ?? "").join(""),
@@ -341,14 +357,14 @@ async function extractSpreadsheet(bytes: Uint8Array): Promise<string> {
 
   const output: string[] = [];
   const sheets = elements(workbook, "sheet").slice(0, 50);
-  for (const sheet of sheets) {
+  for (const sheet of sheets.slice(0, 20)) {
     const sheetName = sheet.getAttribute("name") ?? "Planilha";
     const relationshipId =
       sheet.getAttribute("r:id") ??
       sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
     const target = relationshipId ? relationshipTargets.get(relationshipId) : null;
     if (!target) continue;
-    const doc = await zipXml(bytes, directory, target);
+    const doc = await zipXml(bytes, directory, target, budget);
     if (!doc) continue;
 
     output.push("[" + sheetName + "]");
@@ -374,7 +390,8 @@ async function extractSpreadsheet(bytes: Uint8Array): Promise<string> {
 
 async function extractOpenDocument(bytes: Uint8Array, fileName: string): Promise<string> {
   const directory = readZipDirectory(bytes);
-  const doc = await zipXml(bytes, directory, "content.xml");
+  const budget: ZipBudget = { remaining: 16 * 1024 * 1024 };
+  const doc = await zipXml(bytes, directory, "content.xml", budget);
   if (!doc) return "";
 
   if (extensionOf(fileName) === "ods") {
