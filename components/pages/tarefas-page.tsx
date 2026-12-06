@@ -201,6 +201,7 @@ export function TarefasPage() {
         title={filterOptions.find((option) => option.key === filter)?.label ?? "Tarefas"}
         subtitle={`${visibleTasks.length} ${visibleTasks.length === 1 ? "tarefa" : "tarefas"}`}
         dotColor="var(--yellow)"
+        flush
       >
         {groups.length > 0 ? (
           <div>
