@@ -143,7 +143,7 @@ export function FinancasPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page finance-page">
       <div className="page-header">
         <div className="page-heading">
           <Breadcrumb segments={[{ label: "financas.db" }]} />
@@ -157,15 +157,6 @@ export function FinancasPage() {
           </p>
         </div>
         <div className="page-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={filteredTransactions.length === 0}
-            title="Exportar as movimentações do mês que correspondem aos filtros atuais"
-            onClick={() => downloadTextFile(`financas-${activeMonth}.csv`, transactionsToCsv(filteredTransactions), "text/csv;charset=utf-8")}
-          >
-            <Download size={14} /> Exportar CSV
-          </button>
           <div className="month-switcher">
             <button
               type="button"
@@ -174,7 +165,7 @@ export function FinancasPage() {
             >
               <ChevronLeft size={14} />
             </button>
-            <span className="month-label">{monthLabel(activeDate)}</span>
+            <span className="month-label"><span className="month-full">{monthLabel(activeDate)}</span><span className="month-compact">{activeMonth.slice(5)}/{activeMonth.slice(0, 4)}</span></span>
             <button
               type="button"
               onClick={() => setMonthOffset((offset) => Math.min(0, offset + 1))}
@@ -193,9 +184,8 @@ export function FinancasPage() {
               </button>
             ) : null}
           </div>
-          <button type="button" className="btn btn-primary" onClick={openNew}>
-            <Plus size={14} />
-            Nova movimentação
+          <button type="button" className="btn btn-primary compact-add finance-add" onClick={openNew} aria-label="Nova movimentação" title="Nova movimentação">
+            <span className="finance-add-symbol" aria-hidden="true">+$</span><span className="add-label">Nova movimentação</span>
           </button>
         </div>
       </div>
@@ -420,6 +410,18 @@ export function FinancasPage() {
           />
         )}
       </Panel>
+
+      <div className="finance-export-row">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={filteredTransactions.length === 0}
+            title="Exportar as movimentações do mês que correspondem aos filtros atuais"
+            onClick={() => downloadTextFile(`financas-${activeMonth}.csv`, transactionsToCsv(filteredTransactions), "text/csv;charset=utf-8")}
+          >
+            <Download size={14} /> Exportar CSV
+          </button>
+      </div>
 
       <TransactionFormModal
         open={formOpen}
