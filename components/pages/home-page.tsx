@@ -198,11 +198,12 @@ export function HomePage() {
           </span>
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-primary compact-add"
+            aria-label="Criar tarefa" title="Criar tarefa"
             onClick={() => setModal({ type: "task" })}
           >
-            <Plus size={16} />
-            Criar tarefa
+            <Plus size={20} aria-hidden="true" />
+            <span className="add-label">Criar tarefa</span>
           </button>
         </div>
       </header>
