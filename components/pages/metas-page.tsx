@@ -194,9 +194,8 @@ export function MetasPage() {
           </p>
         </div>
         <div className="page-actions">
-          <button type="button" className="btn btn-primary" onClick={openNew}>
-            <Plus size={14} />
-            Nova meta
+          <button type="button" className="btn btn-primary compact-add" onClick={openNew} aria-label="Nova meta" title="Nova meta">
+            <Plus size={20} aria-hidden="true" /> <span className="add-label">Nova meta</span>
           </button>
         </div>
       </div>
