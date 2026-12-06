@@ -35,6 +35,7 @@ const TITLES: Record<string, string> = {
   "/compras": "Compras",
   "/financas": "Finanças",
   "/midia": "Mídia",
+  "/biblioteca": "Biblioteca",
   "/metas": "Metas",
   "/notas": "Notas",
   "/mais": "Mais",
