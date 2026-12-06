@@ -170,7 +170,7 @@ export function MaisPage() {
       </div>
 
       <Panel title="Estado do workspace" dotColor="var(--green)" className="system-panel">
-        <div className="panel-body">
+
           <div className="system-row">
             <span className="system-row-label">
               <span className={`status-dot ${online ? "online" : "offline"}`} aria-hidden="true" />
@@ -233,11 +233,10 @@ export function MaisPage() {
               <span className="system-row-value">{pendingCount} alteração(ões)</span>
             </div>
           ) : null}
-        </div>
       </Panel>
 
-      <Panel title="Conta e nuvem" dotColor="var(--accent)">
-        <div className="panel-body" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <Panel bodyStyle={{ display: "flex", flexDirection: "column", gap: 10 }} title="Conta e nuvem" dotColor="var(--accent)">
+
           {!cloudConfigured ? (
             <>
               <div className="backend-status">
@@ -292,7 +291,6 @@ export function MaisPage() {
           <Link href="/configuracoes" className="link-btn">
             Ver detalhes em Configurações <ArrowUpRight size={11} />
           </Link>
-        </div>
       </Panel>
     </div>
   );
