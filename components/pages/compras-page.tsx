@@ -240,10 +240,9 @@ export function ComprasPage() {
               title={group.category}
               subtitle={`${group.items.length} ${group.items.length === 1 ? "item" : "itens"}`}
               dotColor={SHOPPING_CATEGORY_COLORS[group.category]}
+              flush
             >
-              <div className="panel-body flush">
-                <div className="shop-list">{group.items.map(renderItem)}</div>
-              </div>
+              <div className="shop-list">{group.items.map(renderItem)}</div>
             </Panel>
           ))}
 
@@ -252,6 +251,7 @@ export function ComprasPage() {
               title="No carrinho"
               subtitle={`${visibleDone.length} ${visibleDone.length === 1 ? "item" : "itens"}`}
               dotColor="var(--green)"
+              flush
               action={
                 <button
                   type="button"
@@ -263,9 +263,7 @@ export function ComprasPage() {
                 </button>
               }
             >
-              <div className="panel-body flush">
-                <div className="shop-list">{visibleDone.map(renderItem)}</div>
-              </div>
+              <div className="shop-list">{visibleDone.map(renderItem)}</div>
             </Panel>
           ) : null}
 
