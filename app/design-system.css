@@ -1,4 +1,4 @@
-/* Graphite / Silver — a restrained interface built around the content. */
+/* Graphite V2 — dark grey and luminous accents. */
 @font-face {
   font-family: Manrope;
   font-style: normal;
@@ -1847,3 +1847,66 @@ select.input {
   }
 }
 
+
+/* V2 — graphite surfaces, luminous accents and responsive feedback. */
+:root { --signal: var(--accent, #22d3ee); }
+:root[data-accent="azul"] {
+  --accent: #22d3ee;
+  --accent-strong: #0891b2;
+  --accent-soft: #22d3ee12;
+  --accent-border: #22d3ee48;
+}
+::selection { background: var(--accent-soft); color: var(--text-strong); }
+.app-shell { background: var(--bg); }
+.activity-item.active {
+  background: linear-gradient(90deg, var(--accent-soft), transparent);
+  border-color: var(--accent-border);
+}
+.activity-item.active::before { box-shadow: 0 0 12px var(--accent); }
+.workspace-emblem { border-color: var(--accent-border); background: var(--accent-soft); }
+.workspace-emblem .brand-mark { color: var(--accent); }
+.focus-card {
+  border-color: var(--accent-border);
+  background: radial-gradient(ellipse at 88% 15%, var(--accent-soft), transparent 65%), linear-gradient(110deg, #1b2028, #191d24 65%, #20252d);
+}
+.focus-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 85% 30%, var(--accent-soft), transparent 62%);
+  animation: graphite-breathe 7s ease-in-out infinite alternate;
+}
+.focus-decoration i { background: var(--accent); }
+.focus-decoration { opacity: .08; }
+.focus-fill { filter: drop-shadow(0 0 4px var(--accent-border)); }
+.home-title .name { color: var(--accent); }
+.stat-icon { color: var(--accent); background: var(--accent-soft); }
+.btn-primary { color: #07151b; box-shadow: 0 4px 18px var(--accent-soft); }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 4px 22px var(--accent-border); }
+.btn, .icon-btn, .activity-item, .dock-item, .chip, .quick-action, .library-icon-action, .task-check, .shop-check {
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 160ms ease;
+}
+.stat-card, .goal-card, .media-card, .note-card, .hub-card, .library-file-card {
+  transition: border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease, transform 220ms ease;
+}
+.focus-fill { transition: stroke-dashoffset 450ms cubic-bezier(.2,.8,.2,1); }
+@media (hover: hover) and (pointer: fine) {
+  .stat-card:hover, .goal-card:hover, .media-card:hover, .note-card:hover, .hub-card:hover, .library-file-card:hover {
+    border-color: var(--accent-border);
+    box-shadow: 0 8px 24px #0003, 0 0 14px var(--accent-soft);
+    transform: translateY(-2px);
+  }
+  .quick-action:hover, .activity-item:hover, .icon-btn:hover { border-color: var(--accent-border); color: var(--accent); }
+}
+.btn:active:not(:disabled), .quick-action:active, .icon-btn:active:not(:disabled), .dock-item:active, .chip:active, .task-check:active, .shop-check:active { transform: scale(.97); }
+@keyframes graphite-breathe { from { opacity: .2; } to { opacity: 1; } }
+@keyframes graphite-enter { from { opacity: .6; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .page-heading, .home-heading { animation: graphite-enter 280ms ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-card::after, .page-heading, .home-heading { animation: none; }
+  .btn, .icon-btn, .activity-item, .dock-item, .chip, .quick-action, .library-icon-action, .task-check, .shop-check, .stat-card, .goal-card, .media-card, .note-card, .hub-card, .library-file-card, .focus-fill { transition: none; }
+}
