@@ -1,141 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  extractSearchableFileText,
+  recognizeImageText,
+} from "@/lib/library/extraction";
 
 export const LIBRARY_BUCKET = "private-library";
 export const LIBRARY_MAX_FILE_SIZE = 50 * 1024 * 1024;
-const MAX_INDEXABLE_TEXT_SIZE = 2 * 1024 * 1024;
-
-export type LibraryCategory =
-  | "Documento"
-  | "Imagem"
-  | "Código"
-  | "Planilha"
-  | "Apresentação"
-  | "Compactado"
-  | "Áudio e vídeo"
-  | "Outros";
-
-export type LibraryFile = {
-  id: string;
-  userId: string;
-  fileName: string;
-  mimeType: string;
-  fileSize: number;
-  objectPath: string;
-  category: LibraryCategory;
-  description: string;
-  tags: string[];
-  extractedText: string;
-  favorite: boolean;
-  createdAt: string;
-  updatedAt: string;
-};
-
-type LibraryFileRow = {
-  id: string;
-  user_id: string;
-  file_name: string;
-  mime_type: string;
-  file_size: number | string;
-  object_path: string;
-  category: string;
-  description: string;
-  tags: string[] | null;
-  extracted_text: string;
-  favorite: boolean;
-  created_at: string;
-  updated_at: string;
-};
-
-const SELECT_FIELDS =
-  "id,user_id,file_name,mime_type,file_size,object_path,category,description,tags,extracted_text,favorite,created_at,updated_at";
-
-const TEXT_EXTENSIONS = new Set([
-  "txt", "md", "markdown", "csv", "tsv", "json", "jsonc", "xml", "yaml", "yml",
-  "html", "htm", "css", "scss", "sass", "less", "js", "jsx", "mjs", "cjs",
-  "ts", "tsx", "mts", "cts", "sql", "py", "sh", "bash", "zsh", "ps1",
-  "bat", "cmd", "java", "kt", "kts", "c", "h", "cpp", "hpp", "cs", "go",
-  "rs", "php", "rb", "swift", "dart", "r", "lua", "pl", "pm", "ex", "exs",
-  "erl", "hrl", "hs", "lhs", "scala", "sc", "clj", "cljs", "cljc", "edn",
-  "fs", "fsx", "vb", "vbs", "ini", "toml", "cfg", "conf", "env", "properties",
-  "log", "diff", "patch", "gitignore", "dockerfile", "makefile", "gradle",
-  "tf", "hcl", "proto", "graphql", "gql", "vue", "svelte", "astro",
-]);
-
-function extensionOf(fileName: string): string {
-  const lastDot = fileName.lastIndexOf(".");
-  return lastDot > 0 ? fileName.slice(lastDot + 1).toLowerCase() : "";
-}
-
-export function categoryForFile(file: Pick<File, "name" | "type">): LibraryCategory {
-  const extension = extensionOf(file.name);
-  const mime = file.type.toLowerCase();
-
-  if (mime.startsWith("image/") || ["svg", "heic", "heif", "avif", "webp"].includes(extension)) {
-    return "Imagem";
-  }
-  if (
-    ["pdf", "doc", "docx", "odt", "rtf", "epub"].includes(extension) ||
-    mime === "application/pdf" ||
-    mime.includes("word") ||
-    mime.includes("opendocument.text")
-  ) {
-    return "Documento";
-  }
-  if (
-    ["xls", "xlsx", "xlsm", "ods", "numbers"].includes(extension) ||
-    mime.includes("spreadsheet") ||
-    mime.includes("excel")
-  ) {
-    return "Planilha";
-  }
-  if (
-    ["ppt", "pptx", "odp", "key"].includes(extension) ||
-    mime.includes("presentation") ||
-    mime.includes("powerpoint")
-  ) {
-    return "Apresentação";
-  }
-  if (["zip", "rar", "7z", "tar", "gz", "bz2", "xz"].includes(extension)) {
-    return "Compactado";
-  }
-  if (mime.startsWith("audio/") || mime.startsWith("video/")) {
-    return "Áudio e vídeo";
-  }
-  if (TEXT_EXTENSIONS.has(extension) || mime.startsWith("text/")) {
-    return "Código";
-  }
-  return "Outros";
-}
-
-function sanitizeFileName(name: string): string {
-  const sanitized = name
-    .normalize("NFKC")
-    .replace(/[\\/]/g, "_")
-    .replace(/[\u0000-\u001f\u007f]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^\.+/, "")
-    .slice(0, 180);
-  return sanitized || "arquivo";
-}
-
-async function extractSearchableText(file: File): Promise<string> {
-  if (file.size > MAX_INDEXABLE_TEXT_SIZE) return "";
-  const extension = extensionOf(file.name);
-  const isText =
-    file.type.startsWith("text/") ||
-    file.type === "application/json" ||
-    file.type === "application/xml" ||
-    TEXT_EXTENSIONS.has(extension);
-
-  if (!isText) return "";
-
-  try {
-    return (await file.text()).replace(/\u0000/g, "").slice(0, 500_000);
-  } catch {
-    return "";
-  }
-}
 
 function mapRow(row: LibraryFileRow): LibraryFile {
   const categories: LibraryCategory[] = [
@@ -165,15 +35,26 @@ export async function listLibraryFiles(
   client: SupabaseClient,
   userId: string,
 ): Promise<LibraryFile[]> {
-  const { data, error } = await client
-    .from("library_files")
-    .select(SELECT_FIELDS)
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(500);
+  const pageSize = 500;
+  const rows: LibraryFileRow[] = [];
 
-  if (error) throw error;
-  return ((data ?? []) as unknown as LibraryFileRow[]).map(mapRow);
+  for (let page = 0; page < 100; page += 1) {
+    const from = page * pageSize;
+    const { data, error } = await client
+      .from("library_files")
+      .select(SELECT_FIELDS)
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, from + pageSize - 1);
+
+    if (error) throw error;
+    const batch = (data ?? []) as unknown as LibraryFileRow[];
+    rows.push(...batch);
+    if (batch.length < pageSize) return rows.map(mapRow);
+  }
+
+  throw new Error("A biblioteca ultrapassou 50.000 arquivos. Refine a busca por categoria.");
 }
 
 export async function searchLibraryFiles(
@@ -216,7 +97,7 @@ export async function uploadLibraryFile(
   const fileName = sanitizeFileName(file.name);
   const objectPath = `${userId}/${id}/${fileName}`;
   const mimeType = file.type || "application/octet-stream";
-  const extractedText = await extractSearchableText(file);
+  const extractedText = await extractSearchableFileText(file);
   const category = categoryForFile(file);
 
   const { error: uploadError } = await client.storage
@@ -295,6 +176,36 @@ export async function deleteLibraryFile(
   if (rowError) {
     throw new Error("O arquivo foi removido do armazenamento, mas o registro não foi atualizado. Atualize a biblioteca para corrigir.");
   }
+}
+
+export async function indexLibraryImage(
+  client: SupabaseClient,
+  file: LibraryFile,
+  userId: string,
+  onProgress?: (progress: number) => void,
+): Promise<string> {
+  if (file.category !== "Imagem") {
+    throw new Error("O OCR está disponível para arquivos de imagem.");
+  }
+
+  const { data, error: downloadError } = await client.storage
+    .from(LIBRARY_BUCKET)
+    .download(file.objectPath);
+  if (downloadError) throw downloadError;
+
+  const extractedText = await recognizeImageText(data, onProgress);
+  if (!extractedText) {
+    throw new Error("O OCR terminou, mas não encontrou texto legível nesta imagem.");
+  }
+
+  const { error: updateError } = await client
+    .from("library_files")
+    .update({ extracted_text: extractedText })
+    .eq("id", file.id)
+    .eq("user_id", userId);
+  if (updateError) throw updateError;
+
+  return extractedText;
 }
 
 export async function toggleLibraryFavorite(
