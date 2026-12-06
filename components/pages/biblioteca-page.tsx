@@ -80,6 +80,36 @@ export function BibliotecaPage() {
   useEffect(() => { void refresh(); }, [refresh]);
 
   useEffect(() => {
+    if (!supabase || !user) return;
+
+    let timer: number | null = null;
+    const channel = supabase
+      .channel("library-live-" + user.id)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "library_files",
+          filter: "user_id=eq." + user.id,
+        },
+        () => {
+          if (timer !== null) window.clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            timer = null;
+            void refresh();
+          }, 350);
+        },
+      )
+      .subscribe();
+
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [supabase, user, refresh]);
+
+  useEffect(() => {
     const initial = new URLSearchParams(window.location.search).get("q");
     if (initial) setQuery(initial);
   }, []);
