@@ -4,6 +4,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import {
   Check,
   Cloud,
+  Menu,
   RefreshCw,
   Search,
   Settings,
@@ -18,6 +19,7 @@ import { BootScreen, useIntroDelay } from "@/components/boot-screen";
 import { CloudOverlay } from "@/components/cloud/cloud-overlay";
 import { CommandPalette } from "@/components/command-palette";
 import { BrandMark } from "@/components/brand-mark";
+import { Modal } from "@/components/ui/modal";
 import {
   isActivePath,
   NAV_ITEMS,
@@ -59,10 +61,12 @@ function formatCount(count: number): string {
 
 function TitleBar({
   onOpenPalette,
+  onOpenMenu,
   onRefresh,
   refreshing,
 }: {
   onOpenPalette: () => void;
+  onOpenMenu: () => void;
   onRefresh: () => void;
   refreshing: boolean;
 }) {
@@ -98,7 +102,7 @@ function TitleBar({
         </button>
         <button
           type="button"
-          className={`titlebar-refresh-btn${refreshing ? " refreshing" : ""}`}
+          className={`titlebar-refresh-btn desktop-toolbar-action${refreshing ? " refreshing" : ""}`}
           onClick={onRefresh}
           disabled={refreshing}
           aria-label="Atualizar dados do app"
@@ -110,12 +114,13 @@ function TitleBar({
           </span>
         </button>
         <Link
-          className="icon-btn"
+          className="icon-btn desktop-toolbar-action"
           href="/configuracoes"
           aria-label="Configurações"
         >
           <Settings size={16} />
         </Link>
+        <button type="button" className="icon-btn mobile-only mobile-menu-trigger" onClick={onOpenMenu} aria-label="Abrir menu de navegação" aria-haspopup="dialog"><Menu size={21} /></button>
       </div>
     </header>
   );
@@ -312,6 +317,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isAuthRoute = AUTH_PATHS.includes(normalizedPath);
   const introReady = useIntroDelay(isAuthRoute ? 0 : 280);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
 
@@ -339,6 +345,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setPaletteOpen(false);
+    setMenuOpen(false);
     mainRef.current?.scrollTo({ top: 0 });
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   }, [pathname]);
@@ -412,6 +419,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <TitleBar
         onOpenPalette={() => setPaletteOpen(true)}
+        onOpenMenu={() => setMenuOpen(true)}
         onRefresh={handleRefresh}
         refreshing={refreshing}
       />
@@ -451,6 +459,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
+      <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title="Meu espaço" maxWidth={420} icon={<Menu size={20} />}>
+        <nav className="mobile-menu-list" aria-label="Menu principal">
+          {[...NAV_ITEMS, SETTINGS_ITEM].map((item) => {
+            const Icon = item.icon;
+            const active = isActivePath(normalizedPath, item.href);
+            return <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className={"mobile-menu-link" + (active ? " active" : "")} aria-current={active ? "page" : undefined}><Icon size={20} /><span>{item.label}</span></Link>;
+          })}
+          <button type="button" className="mobile-menu-link" onClick={() => { setMenuOpen(false); void handleRefresh(); }} disabled={refreshing}><RefreshCw size={20} /><span>Atualizar dados</span></button>
+        </nav>
+      </Modal>
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
