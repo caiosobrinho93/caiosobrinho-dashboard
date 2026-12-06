@@ -7,6 +7,64 @@ import {
 export const LIBRARY_BUCKET = "private-library";
 export const LIBRARY_MAX_FILE_SIZE = 50 * 1024 * 1024;
 
+const TEXT_EXTENSIONS = new Set([
+  "txt", "md", "markdown", "csv", "tsv", "json", "jsonc", "xml", "yaml", "yml",
+  "html", "htm", "css", "scss", "sass", "less", "js", "jsx", "mjs", "cjs",
+  "ts", "tsx", "mts", "cts", "sql", "py", "sh", "bash", "zsh", "ps1",
+  "bat", "cmd", "java", "kt", "kts", "c", "h", "cpp", "hpp", "cs", "go",
+  "rs", "php", "rb", "swift", "dart", "r", "lua", "pl", "pm", "ex", "exs",
+  "erl", "hrl", "hs", "lhs", "scala", "sc", "clj", "cljs", "cljc", "edn",
+  "fs", "fsx", "vb", "vbs", "ini", "toml", "cfg", "conf", "env", "properties",
+  "log", "diff", "patch", "gitignore", "dockerfile", "makefile", "gradle",
+  "tf", "hcl", "proto", "graphql", "gql", "vue", "svelte", "astro",
+]);
+
+function extensionOf(fileName: string): string {
+  const dot = fileName.lastIndexOf(".");
+  return dot > 0 ? fileName.slice(dot + 1).toLowerCase() : "";
+}
+
+export function categoryForFile(file: Pick<File, "name" | "type">): LibraryCategory {
+  const extension = extensionOf(file.name);
+  const mime = file.type.toLowerCase();
+
+  if (mime.startsWith("image/") || ["svg", "heic", "heif", "avif", "webp"].includes(extension)) {
+    return "Imagem";
+  }
+  if (
+    ["pdf", "doc", "docx", "odt", "rtf", "epub"].includes(extension) ||
+    mime === "application/pdf" ||
+    mime.includes("word") ||
+    mime.includes("opendocument.text")
+  ) {
+    return "Documento";
+  }
+  if (
+    ["xls", "xlsx", "xlsm", "ods", "numbers"].includes(extension) ||
+    mime.includes("spreadsheet") ||
+    mime.includes("excel")
+  ) {
+    return "Planilha";
+  }
+  if (
+    ["ppt", "pptx", "odp", "key"].includes(extension) ||
+    mime.includes("presentation") ||
+    mime.includes("powerpoint")
+  ) {
+    return "Apresentação";
+  }
+  if (["zip", "rar", "7z", "tar", "gz", "bz2", "xz"].includes(extension)) {
+    return "Compactado";
+  }
+  if (mime.startsWith("audio/") || mime.startsWith("video/")) {
+    return "Áudio e vídeo";
+  }
+  if (TEXT_EXTENSIONS.has(extension) || mime.startsWith("text/")) {
+    return "Código";
+  }
+  return "Outros";
+}
+
 function mapRow(row: LibraryFileRow): LibraryFile {
   const categories: LibraryCategory[] = [
     "Documento", "Imagem", "Código", "Planilha", "Apresentação",
