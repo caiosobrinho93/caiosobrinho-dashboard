@@ -2,7 +2,7 @@
 
 import {
   AlertCircle, Download, File, FileArchive, FileCode2, FileImage,
-  FileSpreadsheet, FileText, FolderOpen, LoaderCircle, Plus, Search,
+  FileSpreadsheet, FileText, FolderOpen, Link2, LoaderCircle, Plus, Search,
   ShieldCheck, Star, ScanText, Trash2, X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -20,10 +20,26 @@ import {
   type LibraryCategory, type LibraryFile,
 } from "@/lib/library/client";
 
-const FILTERS: Array<"Tudo" | LibraryCategory> = [
-  "Tudo", "Documento", "Imagem", "Código", "Planilha",
+const FILTERS: Array<"Tudo" | "Links" | "Torrents" | LibraryCategory> = [
+  "Tudo", "Links", "Torrents", "Documento", "Imagem", "Código", "Planilha",
   "Apresentação", "Compactado", "Áudio e vídeo", "Outros",
 ];
+
+function isSavedLink(file: LibraryFile) {
+  return file.tags.includes("link-salvo") && file.fileName.endsWith(".url.txt");
+}
+
+function isTorrent(file: LibraryFile) {
+  return file.fileName.toLowerCase().endsWith(".torrent") || (isSavedLink(file) && file.tags.includes("torrent"));
+}
+
+function savedUrl(file: LibraryFile): string | null {
+  if (!isSavedLink(file)) return null;
+  try {
+    const url = new URL(file.extractedText.trim());
+    return ["https:", "http:", "magnet:"].includes(url.protocol) ? url.href : null;
+  } catch { return null; }
+}
 
 function FileIcon({ category }: { category: LibraryCategory }) {
   const common = { size: 19, strokeWidth: 1.7 };
@@ -45,6 +61,12 @@ export function BibliotecaPage() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkTitle, setLinkTitle] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkTags, setLinkTags] = useState("");
+  const [savingLink, setSavingLink] = useState(false);
+  const [linkError, setLinkError] = useState("");
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [busyFileId, setBusyFileId] = useState<string | null>(null);
   const [ocrFileId, setOcrFileId] = useState<string | null>(null);
@@ -121,7 +143,9 @@ export function BibliotecaPage() {
   const visibleFiles = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("pt-BR");
     return files.filter((item) => {
-      if (filter !== "Tudo" && item.category !== filter) return false;
+      if (filter === "Links" && !isSavedLink(item)) return false;
+      if (filter === "Torrents" && !isTorrent(item)) return false;
+      if (filter !== "Tudo" && filter !== "Links" && filter !== "Torrents" && item.category !== filter) return false;
       if (!term) return true;
       const searchable = [
         item.fileName, item.category, item.description,
@@ -135,9 +159,43 @@ export function BibliotecaPage() {
     const counts = new Map<string, number>();
     for (const item of files) {
       counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+      if (isSavedLink(item)) counts.set("Links", (counts.get("Links") ?? 0) + 1);
+      if (isTorrent(item)) counts.set("Torrents", (counts.get("Torrents") ?? 0) + 1);
     }
     return counts;
   }, [files]);
+
+  async function handleSaveLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !user || savingLink) return;
+    setLinkError("");
+    const raw = linkUrl.trim();
+    let url: URL;
+    try {
+      url = new URL(raw);
+      if (!["https:", "http:", "magnet:"].includes(url.protocol)) throw new Error();
+      if (url.protocol === "magnet:" && !url.searchParams.get("xt")) throw new Error();
+    } catch {
+      setLinkError("Informe uma URL HTTP, HTTPS ou magnet válida.");
+      return;
+    }
+    const title = linkTitle.trim() || (url.protocol === "magnet:" ? url.searchParams.get("dn") || "Torrent" : url.hostname);
+    const tags = ["link-salvo", ...(url.protocol === "magnet:" || url.pathname.toLowerCase().endsWith(".torrent") ? ["torrent"] : []), ...linkTags.split(",").map((tag) => tag.trim()).filter(Boolean)];
+    setSavingLink(true);
+    try {
+      await uploadLibraryFile(supabase, user.id, new File([url.href], title.slice(0, 140) + ".url.txt", { type: "text/plain" }), "", tags);
+      setLinkTitle("");
+      setLinkUrl("");
+      setLinkTags("");
+      setLinkOpen(false);
+      setMessage("Link salvo na biblioteca.");
+      await refresh();
+    } catch (cause) {
+      setLinkError(cause instanceof Error ? cause.message : "Não foi possível salvar o link.");
+    } finally {
+      setSavingLink(false);
+    }
+  }
 
   async function handleUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -282,13 +340,16 @@ export function BibliotecaPage() {
           <Breadcrumb segments={[{ label: "biblioteca" }]} />
           <h1 className="page-title">Biblioteca</h1>
           <p className="page-subtitle">
-            Arquivos, documentos, imagens, códigos e referências em um só lugar.
+            Guarde links, magnets, torrents e referências para acessar depois.
           </p>
         </div>
         <div className="page-actions">
+          <button type="button" className="btn btn-primary" disabled={!isAvailable} onClick={() => { setLinkError(""); setLinkOpen(true); }}>
+            <Link2 size={15} /> Salvar link
+          </button>
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-secondary"
             onClick={() => {
               setError("");
               setUploadOpen(true);
@@ -302,16 +363,16 @@ export function BibliotecaPage() {
 
       <div className="shop-summary library-summary">
         <div className="shop-summary-item">
-          <div className="shop-summary-label">Arquivos</div>
-          <div className="shop-summary-value">{files.length}</div>
+          <div className="shop-summary-label">Links</div>
+          <div className="shop-summary-value">{files.filter(isSavedLink).length}</div>
         </div>
         <div className="shop-summary-item">
           <div className="shop-summary-label">Favoritos</div>
           <div className="shop-summary-value">{files.filter((item) => item.favorite).length}</div>
         </div>
         <div className="shop-summary-item">
-          <div className="shop-summary-label">Conteúdo indexado</div>
-          <div className="shop-summary-value">{files.filter((item) => item.extractedText).length}</div>
+          <div className="shop-summary-label">Torrents</div>
+          <div className="shop-summary-value">{files.filter(isTorrent).length}</div>
         </div>
       </div>
 
@@ -329,6 +390,19 @@ export function BibliotecaPage() {
           </div>
         </Panel>
       ) : null}
+
+      <Modal open={linkOpen && isAvailable} onClose={() => { if (!savingLink) setLinkOpen(false); }} title="Salvar link" subtitle="Sites, referências e links magnet" icon={<Link2 size={18} />} maxWidth={560}
+        footer={<><button type="button" className="btn btn-secondary" disabled={savingLink} onClick={() => setLinkOpen(false)}>Cancelar</button><button type="submit" form="library-link-form" className="btn btn-primary" disabled={savingLink || !linkUrl.trim()}>{savingLink ? "Salvando..." : "Salvar link"}</button></>}>
+        <form id="library-link-form" className="library-upload-form" onSubmit={handleSaveLink}>
+          <label className="label" htmlFor="library-link-url">URL ou magnet</label>
+          <textarea id="library-link-url" className="input library-textarea" required value={linkUrl} onChange={(event) => setLinkUrl(event.target.value)} placeholder="https://... ou magnet:?xt=..." maxLength={16000} rows={3} />
+          <label className="label" htmlFor="library-link-title">Título (opcional)</label>
+          <input id="library-link-title" className="input" value={linkTitle} onChange={(event) => setLinkTitle(event.target.value)} maxLength={140} />
+          <label className="label" htmlFor="library-link-tags">Tags (separadas por vírgula)</label>
+          <input id="library-link-tags" className="input" value={linkTags} onChange={(event) => setLinkTags(event.target.value)} maxLength={500} />
+          {linkError ? <div className="library-feedback error" role="alert">{linkError}</div> : null}
+        </form>
+      </Modal>
 
       <Modal
         open={uploadOpen && isAvailable}
@@ -513,11 +587,11 @@ export function BibliotecaPage() {
             <article className="library-file-card" key={file.id}>
               <div className="library-file-top">
                 <span className={"library-file-icon category-" + file.category.toLowerCase().replace(/[^a-z0-9]+/g, "-")}>
-                  <FileIcon category={file.category} />
+                  {isSavedLink(file) ? <Link2 size={19} /> : <FileIcon category={file.category} />}
                 </span>
                 <div className="library-file-heading">
-                  <strong title={file.fileName}>{file.fileName}</strong>
-                  <span>{file.category} · {formatBytes(file.fileSize)}</span>
+                  <strong title={file.fileName}>{isSavedLink(file) ? file.fileName.slice(0, -8) : file.fileName}</strong>
+                  <span>{isTorrent(file) ? "Torrent" : isSavedLink(file) ? "Link" : file.category} · {formatBytes(file.fileSize)}</span>
                 </div>
                 <button
                   type="button"
@@ -535,7 +609,7 @@ export function BibliotecaPage() {
 
               {file.tags.length > 0 ? (
                 <div className="library-tags">
-                  {file.tags.slice(0, 5).map((tag) => <span key={tag}>{tag}</span>)}
+                  {file.tags.filter((tag) => tag !== "link-salvo").slice(0, 5).map((tag) => <span key={tag}>{tag}</span>)}
                 </div>
               ) : null}
 
@@ -545,6 +619,7 @@ export function BibliotecaPage() {
               </div>
 
               <div className="library-file-actions">
+                {savedUrl(file) ? <a className="btn btn-sm btn-primary" href={savedUrl(file)!} target="_blank" rel="noopener noreferrer"><Link2 size={12} /> Abrir link</a> : null}
                 <button type="button" className="btn btn-sm btn-secondary" onClick={() => void handleDownload(file)} disabled={busyFileId === file.id}>
                   {busyFileId === file.id ? <LoaderCircle size={12} className="spin" /> : <Download size={12} />}
                   Baixar
@@ -596,13 +671,13 @@ export function BibliotecaPage() {
           title={query || filter !== "Tudo" ? "Nenhum arquivo encontrado" : "Sua biblioteca está vazia"}
           text={query || filter !== "Tudo"
             ? "Experimente outra busca ou escolha outro tipo de arquivo."
-            : "Adicione documentos, imagens, códigos e referências para manter tudo organizado."}
+            : "Salve seu primeiro link, magnet ou arquivo para manter tudo organizado."}
           action={!query && filter === "Tudo" && isAvailable ? (
             <button type="button" className="btn btn-sm btn-secondary" onClick={() => {
-              setError("");
-              setUploadOpen(true);
+              setLinkError("");
+              setLinkOpen(true);
             }}>
-              <Plus size={12} /> Adicionar arquivos
+              <Link2 size={12} /> Salvar link
             </button>
           ) : undefined}
         />
