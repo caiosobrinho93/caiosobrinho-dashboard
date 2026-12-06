@@ -391,8 +391,7 @@ export function MidiaPage() {
           </Panel>
         )
       ) : filtered.length > 0 ? (
-        <Panel title="Músicas e playlists" subtitle={`${filtered.length} links`} dotColor="var(--purple)">
-          <div className="panel-body flush">
+        <Panel title="Músicas e playlists" subtitle={`${filtered.length} links`} dotColor="var(--purple)" flush>
             <div className="media-list">
               {filtered.map((item) => (
                 <MusicRow
@@ -406,7 +405,6 @@ export function MidiaPage() {
                 />
               ))}
             </div>
-          </div>
         </Panel>
       ) : (
         <Panel title="Músicas e playlists" dotColor="var(--purple)">
