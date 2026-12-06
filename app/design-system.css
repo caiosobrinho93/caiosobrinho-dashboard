@@ -1789,3 +1789,61 @@ select.input {
   }
 }
 
+/* Workspace controls */
+.titlebar-actions .icon-btn {
+  width: 40px;
+  height: 40px;
+}
+.titlebar-refresh-btn {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+.sidebar-workspace div > span {
+  font-size: 10px;
+}
+.sidebar-profile strong {
+  font-size: 12px;
+}
+.sidebar-profile small {
+  font-size: 10px;
+}
+.panel-footer {
+  font-size: 12px;
+}
+.panel-action {
+  font-size: 12px;
+}
+.demo-banner {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.demo-banner .muted {
+  font-size: 11px !important;
+}
+.focus-link {
+  font-size: 11px;
+}
+.shop-name {
+  font-size: 13px;
+}
+.shop-details {
+  font-size: 11px;
+}
+.shop-price {
+  font-size: 13px;
+}
+@media (max-width: 480px) {
+  .titlebar-refresh-btn {
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .titlebar-actions {
+    gap: 3px;
+  }
+}
+
