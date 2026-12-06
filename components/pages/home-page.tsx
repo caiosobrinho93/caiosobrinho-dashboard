@@ -18,7 +18,8 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { withBasePath } from "@/lib/base-path";
 import { DonutChart, DonutLegend } from "@/components/charts/donut-chart";
 import { TransactionFormModal } from "@/components/finance/transaction-form";
 import { MediaFormModal } from "@/components/media/media-form";
@@ -67,6 +68,18 @@ export function HomePage() {
     clearAll,
   } = useStore();
   const [modal, setModal] = useState<HomeModal>(null);
+  const [showFocusVideo, setShowFocusVideo] = useState(false);
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setShowFocusVideo(!preference.matches && !document.hidden);
+    update();
+    preference.addEventListener("change", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      preference.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
   const [confirmClear, setConfirmClear] = useState(false);
   const firstName = data.settings.name.trim().split(/\s+/)[0] || "por aí";
   const greeting = getGreeting();
@@ -209,6 +222,7 @@ export function HomePage() {
       </header>
 
       <section className="focus-card" aria-label="Foco e progresso das tarefas">
+        {showFocusVideo ? <video className="focus-fire-video" src={withBasePath("/videos/focus-fire.mp4")} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} /> : null}
         <div className="focus-progress">
           <svg viewBox="0 0 88 88" aria-hidden="true">
             <circle cx="44" cy="44" r="36" className="focus-track" />

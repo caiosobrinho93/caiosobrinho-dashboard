@@ -1997,3 +1997,12 @@ select.input {
   .month-compact { display: inline; }
   .finance-export-row { justify-content: flex-start; }
 }
+
+/* Focus card: lightweight real fire footage, behind readable content. */
+.focus-fire-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 60%; pointer-events: none; z-index: -1; opacity: .58; }
+.focus-card:has(.focus-fire-video) { background: #13161c; }
+.focus-card:has(.focus-fire-video)::after { z-index: -1; background: linear-gradient(90deg, #101216ed, #101216b8 55%, #10121655); animation: none; opacity: 1; }
+.focus-card:has(.focus-fire-video) .focus-decoration { display: none; }
+.focus-card > .focus-progress, .focus-card > .focus-copy, .focus-card > .focus-link { position: relative; }
+@media (max-width: 740px) { .focus-card:has(.focus-fire-video)::after { background: linear-gradient(100deg, #101216e8, #101216a8); } }
+@media (prefers-reduced-motion: reduce) { .focus-fire-video { display: none; } }
