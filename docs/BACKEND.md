@@ -34,7 +34,7 @@ diretamente.
 - A indexação é feita no navegador para arquivos de até 20 MB, limitada a 500 mil caracteres por arquivo e a 16 MB de conteúdo descompactado por documento Office.
 - Formatos com texto indexado automaticamente: TXT/MD/CSV/JSON/código, HTML, RTF, PDF com camada de texto, DOCX, PPTX, XLSX/XLSM, ODT e ODS. Arquivos Office antigos em formato binário (.doc/.xls/.ppt) e XLSB ainda não têm extração.
 - PDF.js é carregado sob demanda da CDN jsDelivr (versão fixada); o arquivo PDF é processado localmente e não é enviado à CDN. PDFs digitalizados sem camada de texto continuam pesquisáveis por metadados.
-- Imagens podem receber OCR manual com Tesseract.js (português + inglês). Worker, WASM e modelos de idioma são baixados sob demanda; a imagem permanece no navegador e não é enviada ao serviço de OCR. A primeira execução exige conexão e consome alguns MB de download.
+- Imagens podem receber OCR manual com Tesseract.js (português + inglês). PDFs escaneados também têm OCR manual, limitado às primeiras 12 páginas por execução. Worker, WASM e modelos de idioma são baixados sob demanda; a imagem/página é processada no navegador e não é enviada ao serviço de OCR. A primeira execução exige conexão e consome alguns MB de download.
 - Áudio e vídeo são armazenados e pesquisáveis por nome, descrição e tags; transcrição automática ainda não faz parte desta etapa.
 - Uploads exigem sessão autenticada e conexão. Os arquivos não são gravados em `localStorage`.
 
