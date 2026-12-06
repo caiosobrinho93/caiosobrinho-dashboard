@@ -78,6 +78,11 @@ export function BibliotecaPage() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("q");
+    if (initial) setQuery(initial);
+  }, []);
+
   const visibleFiles = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("pt-BR");
     return files.filter((item) => {
