@@ -2,6 +2,7 @@ import {
   Home,
   ListTodo,
   MoreHorizontal,
+  FolderOpen,
   Settings,
   ShoppingCart,
   StickyNote,
@@ -52,6 +53,14 @@ export const NAV_ITEMS = [
     keywords: "vídeos música links youtube spotify",
   },
   {
+    href: "/biblioteca",
+    label: "Biblioteca",
+    file: "biblioteca",
+    icon: FolderOpen,
+    color: "#569cd6",
+    keywords: "arquivos documentos imagens pdf código downloads storage",
+  },
+  {
     href: "/metas",
     label: "Metas",
     file: "metas.goals",
@@ -86,7 +95,7 @@ export const MOBILE_NAV = [
   { href: "/mais", label: "Mais", file: "mais", icon: MoreHorizontal, color: "#9d9d9d" },
 ] as const;
 
-export const SECONDARY_PATHS = ["/midia", "/metas", "/notas", "/configuracoes", "/mais"];
+export const SECONDARY_PATHS = ["/midia", "/biblioteca", "/metas", "/notas", "/configuracoes", "/mais"];
 
 export function isActivePath(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
