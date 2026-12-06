@@ -344,6 +344,7 @@ export function FinancasPage() {
             Nova
           </button>
         }
+        flush
       >
         {groupedTransactions.length > 0 ? (
           <div className="tx-groups">
