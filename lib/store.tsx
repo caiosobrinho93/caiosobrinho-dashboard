@@ -543,6 +543,68 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [authUserId, pendingCount, online]);
 
   useEffect(() => {
+    if (!authUserId || !cloudConfigured) return;
+    const client = getSupabaseClient();
+    if (!client) return;
+
+    let disposed = false;
+    let refreshTimer: number | null = null;
+    const tables = [
+      "dashboard_settings",
+      "tasks",
+      "shopping_items",
+      "transactions",
+      "media_links",
+      "goals",
+      "notes",
+    ] as const;
+
+    const scheduleRefresh = () => {
+      if (disposed || !queueActiveRef.current) return;
+      if (queueRef.current.length > 0) {
+        // Nunca substitua alterações locais ainda pendentes por um snapshot remoto.
+        return;
+      }
+
+      if (refreshTimer !== null) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        refreshTimer = null;
+        if (
+          disposed ||
+          activeUserIdRef.current !== authUserId ||
+          queueRef.current.length > 0 ||
+          !queueActiveRef.current
+        ) return;
+        void refreshFromCloud({ silent: true });
+      }, 450);
+    };
+
+    let channel = client.channel("dashboard-live-" + authUserId);
+    for (const table of tables) {
+      channel = channel.on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table,
+          filter: "user_id=eq." + authUserId,
+        },
+        scheduleRefresh,
+      );
+    }
+
+    channel.subscribe();
+
+    return () => {
+      disposed = true;
+      if (refreshTimer !== null) window.clearTimeout(refreshTimer);
+      void client.removeChannel(channel);
+    };
+  }, [authUserId, cloudConfigured, refreshFromCloud]);
+
+
+
+  useEffect(() => {
     if (!authUserId) return;
 
     let lastRefresh = 0;
