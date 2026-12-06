@@ -23,12 +23,7 @@ create table if not exists public.library_files (
   extracted_text text not null default ''
     check (char_length(extracted_text) <= 500000),
   favorite boolean not null default false,
-  search_document tsvector generated always as (
-    setweight(to_tsvector('simple'::regconfig, coalesce(file_name, '')), 'A') ||
-    setweight(to_tsvector('simple'::regconfig, coalesce(description, '')), 'B') ||
-    setweight(to_tsvector('simple'::regconfig, coalesce(array_to_string(tags, ' '), '')), 'B') ||
-    setweight(to_tsvector('simple'::regconfig, coalesce(extracted_text, '')), 'C')
-  ) stored,
+  search_document tsvector not null default ''::tsvector,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint library_files_user_path_check
@@ -56,6 +51,26 @@ drop trigger if exists library_files_set_updated_at on public.library_files;
 create trigger library_files_set_updated_at
   before update on public.library_files
   for each row execute function public.set_updated_at();
+
+create or replace function public.refresh_library_search_document()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+begin
+  new.search_document :=
+    setweight(to_tsvector('simple'::regconfig, coalesce(new.file_name, '')), 'A') ||
+    setweight(to_tsvector('simple'::regconfig, coalesce(new.description, '')), 'B') ||
+    setweight(to_tsvector('simple'::regconfig, coalesce(array_to_string(new.tags, ' '), '')), 'B') ||
+    setweight(to_tsvector('simple'::regconfig, coalesce(new.extracted_text, '')), 'C');
+  return new;
+end;
+$;
+
+drop trigger if exists library_files_refresh_search_document on public.library_files;
+create trigger library_files_refresh_search_document
+  before insert or update on public.library_files
+  for each row execute function public.refresh_library_search_document();
 
 alter table public.library_files enable row level security;
 
