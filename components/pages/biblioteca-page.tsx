@@ -491,7 +491,7 @@ export function BibliotecaPage() {
             className="input"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar nome, descrição, tag ou conteúdo indexado..."
+            placeholder="Buscar arquivos, tags e conteúdo..."
             aria-label="Buscar na biblioteca"
           />
         </div>
