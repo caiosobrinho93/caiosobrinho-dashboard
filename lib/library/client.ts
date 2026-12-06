@@ -7,6 +7,51 @@ import {
 export const LIBRARY_BUCKET = "private-library";
 export const LIBRARY_MAX_FILE_SIZE = 50 * 1024 * 1024;
 
+export type LibraryCategory =
+  | "Documento"
+  | "Imagem"
+  | "Código"
+  | "Planilha"
+  | "Apresentação"
+  | "Compactado"
+  | "Áudio e vídeo"
+  | "Outros";
+
+export type LibraryFile = {
+  id: string;
+  userId: string;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  objectPath: string;
+  category: LibraryCategory;
+  description: string;
+  tags: string[];
+  extractedText: string;
+  favorite: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type LibraryFileRow = {
+  id: string;
+  user_id: string;
+  file_name: string;
+  mime_type: string;
+  file_size: number | string;
+  object_path: string;
+  category: string;
+  description: string;
+  tags: string[] | null;
+  extracted_text: string;
+  favorite: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+const SELECT_FIELDS =
+  "id,user_id,file_name,mime_type,file_size,object_path,category,description,tags,extracted_text,favorite,created_at,updated_at";
+
 const TEXT_EXTENSIONS = new Set([
   "txt", "md", "markdown", "csv", "tsv", "json", "jsonc", "xml", "yaml", "yml",
   "html", "htm", "css", "scss", "sass", "less", "js", "jsx", "mjs", "cjs",
@@ -63,6 +108,18 @@ export function categoryForFile(file: Pick<File, "name" | "type">): LibraryCateg
     return "Código";
   }
   return "Outros";
+}
+
+function sanitizeFileName(name: string): string {
+  const sanitized = name
+    .normalize("NFKC")
+    .replace(/[\\/]/g, "_")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^\.+/, "")
+    .slice(0, 180);
+  return sanitized || "arquivo";
 }
 
 function mapRow(row: LibraryFileRow): LibraryFile {
