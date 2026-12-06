@@ -13,7 +13,9 @@ funcionando com o `localStorage`.
 - `components/cloud/cloud-overlay.tsx` conduz o onboarding de importação/escolha de dados.
 - `supabase/schema.sql` cria as 7 tabelas, índices, triggers e políticas RLS.
 - `supabase/migrations/20261206193000_create_private_library.sql` adiciona a biblioteca de arquivos, o bucket privado `private-library` e políticas RLS por pasta/usuário.
-- `lib/library/client.ts` faz upload, download, exclusão, favoritos, listagem e busca full-text dos metadados/texto indexado.
+- `supabase/migrations/20261206195500_harden_rls_and_functions.sql` fixa o `search_path` das funções auxiliares, revoga RPCs de trigger e otimiza as policies RLS.
+- `supabase/migrations/20261206195800_restrict_dashboard_to_existing_account.sql` cria allowlist privada e bloqueia novos cadastros, preservando a conta já existente.
+- A tabela privada `private.dashboard_account_allowlist` não é exposta pela Data API; apenas o trigger interno pode consultar sua lista.
 - Arquivos binários ficam no Supabase Storage privado; o banco guarda apenas metadados, tags, descrição e texto pesquisável.
 
 - O schema foi aplicado no projeto Supabase usado no desenvolvimento. O acesso anônimo às tabelas
