@@ -344,19 +344,20 @@ export function BibliotecaPage() {
           </p>
         </div>
         <div className="page-actions">
-          <button type="button" className="btn btn-primary" disabled={!isAvailable} onClick={() => { setLinkError(""); setLinkOpen(true); }}>
-            <Link2 size={15} /> Salvar link
+          <button type="button" className="btn btn-primary compact-add" aria-label="Salvar link" title="Salvar link" disabled={!isAvailable} onClick={() => { setLinkError(""); setLinkOpen(true); }}>
+            <Plus size={20} aria-hidden="true" /> <span className="add-label">Salvar link</span>
           </button>
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary compact-add"
+            aria-label="Adicionar arquivos" title="Adicionar arquivos"
             onClick={() => {
               setError("");
               setUploadOpen(true);
             }}
             disabled={!isAvailable || uploading}
           >
-            <Plus size={14} /> Adicionar arquivos
+            <FolderOpen size={19} aria-hidden="true" /> <span className="add-label">Adicionar arquivos</span>
           </button>
         </div>
       </div>
