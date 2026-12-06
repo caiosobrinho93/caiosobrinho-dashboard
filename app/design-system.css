@@ -2006,3 +2006,14 @@ select.input {
 .focus-card > .focus-progress, .focus-card > .focus-copy, .focus-card > .focus-link { position: relative; }
 @media (max-width: 740px) { .focus-card:has(.focus-fire-video)::after { background: linear-gradient(100deg, #101216e8, #101216a8); } }
 @media (prefers-reduced-motion: reduce) { .focus-fire-video { display: none; } }
+
+/* Pending financial transactions */
+.transaction-completion { display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--bg-input);cursor:pointer; }
+.transaction-completion input { width:20px;height:20px;accent-color:var(--accent);flex:none; }
+.transaction-completion strong,.transaction-completion small { display:block; }
+.transaction-completion small { color:var(--muted);margin-top:4px; }
+.tx-entry { display:flex;align-items:center;gap:8px;padding-left:14px;border-bottom:1px solid var(--border-soft); }
+.tx-entry .tx-row { flex:1;min-width:0;border-bottom:0; }
+.tx-check { flex:none;width:28px;height:28px;margin:0; }
+.tx-overdue { color:var(--red);font-size:12px; }
+@media(max-width:480px){.tx-entry{padding-left:10px;gap:4px}.tx-entry .tx-row{padding-left:6px}.tx-entry .tx-meta{flex-wrap:wrap}}

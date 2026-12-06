@@ -87,3 +87,5 @@ test('library safely ignores unsupported legacy binary office files',async()=>{
  const text=await extractSearchableFileText(new NodeFile([new Uint8Array([0xD0,0xCF,0x11,0xE0])],'legado.doc',{type:'application/msword'}));
  assert.equal(text,'');
 });
+
+test('financial status preserves existing transactions and pending accounts',()=>{const row={id:'legacy',description:'Conta',amount:200,type:'receita',category:'Outros',date:'2026-12-31'};const result=normalizeDashboardData({transactions:[row,{...row,id:'pending',done:false}]});assert.equal(result.transactions[0].done,true);assert.equal(result.transactions[1].done,false);assert.ok(transactionsToCsv(result.transactions).includes('Pendente'));assert.ok(transactionsToCsv(result.transactions).includes('Concluído'));});

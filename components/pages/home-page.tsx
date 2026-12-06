@@ -108,14 +108,14 @@ export function HomePage() {
   const monthTransactions = useMemo(
     () =>
       data.transactions.filter(
-        (transaction) => transaction.date.slice(0, 7) === month,
+        (transaction) => transaction.done !== false && transaction.date.slice(0, 7) === month,
       ),
     [data.transactions, month],
   );
   const previousTransactions = useMemo(
     () =>
       data.transactions.filter(
-        (transaction) => transaction.date.slice(0, 7) === previousMonth,
+        (transaction) => transaction.done !== false && transaction.date.slice(0, 7) === previousMonth,
       ),
     [data.transactions, previousMonth],
   );

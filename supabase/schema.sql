@@ -72,6 +72,7 @@ create table if not exists public.transactions (
   type text not null check (type in ('receita', 'despesa')),
   category text not null default 'Outros' check (char_length(category) between 1 and 60),
   date date not null,
+  done boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

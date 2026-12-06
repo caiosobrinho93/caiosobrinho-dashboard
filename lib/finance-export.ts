@@ -9,10 +9,10 @@ function cell(value: string): string {
 /** UTF-8 BOM, semicolon delimiter and decimal comma for Brazilian spreadsheets. */
 export function transactionsToCsv(transactions: Transaction[]): string {
   const rows = [
-    ["Data", "Descrição", "Tipo", "Categoria", "Valor (R$)"],
+    ["Data", "Descrição", "Tipo", "Categoria", "Valor (R$)", "Status"],
     ...transactions.map((item) => [
       item.date, item.description, item.type === "receita" ? "Receita" : "Despesa",
-      item.category, item.amount.toFixed(2).replace(".", ","),
+      item.category, item.amount.toFixed(2).replace(".", ","), item.done === false ? "Pendente" : "Concluído",
     ]),
   ];
   return "\uFEFF" + rows.map((row) => row.map(cell).join(";")).join("\r\n") + "\r\n";
