@@ -463,6 +463,7 @@ export function HomePage() {
                 </>
               ) : undefined
             }
+            flush
           >
             {totalTasks > 0 ? (
               <div className="task-progress-line" aria-hidden="true">
@@ -657,6 +658,7 @@ export function HomePage() {
                 </>
               ) : undefined
             }
+            flush
           >
             {pendingShopping.length > 0 ? (
               <div className="shop-list">
@@ -723,9 +725,9 @@ export function HomePage() {
                 Abrir midiateca <ChevronRight size={11} />
               </Link>
             }
+            flush
           >
             {recentMedia.length > 0 ? (
-              <div className="panel-body flush">
                 {recentMedia.map((item) => (
                   <a
                     key={item.id}
@@ -758,7 +760,6 @@ export function HomePage() {
                     />
                   </a>
                 ))}
-              </div>
             ) : (
               <EmptyState
                 icon={<Video size={17} />}
