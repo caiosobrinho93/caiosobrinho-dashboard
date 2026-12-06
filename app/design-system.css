@@ -1615,7 +1615,7 @@ select.input {
   margin-top: auto; color: var(--muted); font-size: 8px;
 }
 .library-file-bottom span:last-child { text-align: right; }
-.library-file-actions { display: flex; align-items: center; gap: 7px; border-top: 1px solid var(--border-soft); padding-top: 10px; }
+.library-file-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; border-top: 1px solid var(--border-soft); padding-top: 10px; }
 .library-file-actions .btn { min-height: 29px; }
 @media (max-width: 620px) {
   .library-upload-fields { grid-template-columns: minmax(0, 1fr); }
