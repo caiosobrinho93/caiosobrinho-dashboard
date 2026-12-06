@@ -743,10 +743,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
 
               <div className="auth-switch">
                 {mode === "login" ? (
-                  <>
-                    Ainda não tem conta?{" "}
-                    <Link href="/criar-conta">Criar conta</Link>
-                  </>
+                  <span>Cadastro desativado · acesso exclusivo à conta autorizada.</span>
                 ) : (
                   <>
                     Já tem conta? <Link href="/entrar">Entrar</Link>
