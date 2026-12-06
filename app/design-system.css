@@ -1964,3 +1964,36 @@ select.input {
   .stat-card:hover, .goal-card:hover, .media-card:hover, .note-card:hover, .hub-card:hover, .library-file-card:hover,
   .btn:active:not(:disabled), .quick-action:active, .icon-btn:active:not(:disabled), .dock-item:active, .chip:active, .task-check:active, .shop-check:active { transform: none; }
 }
+
+/* Mobile V2.2: compact contextual actions and uncluttered navigation. */
+.month-compact { display: none; }
+.finance-export-row { display: flex; justify-content: flex-end; }
+.finance-add-symbol { font-size: 18px; line-height: 1; font-weight: 750; }
+.mobile-menu-trigger { display: none; }
+.mobile-menu-list { display: grid; gap: 6px; }
+.mobile-menu-link { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 46px; padding: 12px; border: 1px solid transparent; border-radius: 10px; color: var(--text); background: var(--bg-input); text-align: left; font: 600 14px var(--font-ui); }
+.mobile-menu-link.active { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-border); }
+.mobile-menu-link:hover { border-color: var(--accent-border); }
+@media (max-width: 999px) {
+  .titlebar-actions .desktop-toolbar-action { display: none; }
+  .titlebar-actions .mobile-menu-trigger { display: inline-flex; }
+  .titlebar-actions { gap: 8px; }
+  .page-actions .compact-add, .home-heading-actions .compact-add { min-width: 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; flex: 0 0 44px; justify-content: center; }
+  .compact-add .add-label { display: none; }
+  .page-header:has(.compact-add):not(.finance-page .page-header) { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; }
+  .page-header:has(.compact-add) .page-heading { flex: 1; min-width: 0; }
+  .page-header:has(.compact-add) .page-actions { width: auto; flex: none; flex-wrap: nowrap; margin-top: 20px; }
+  .home-heading { flex-direction: row; align-items: flex-start; gap: 12px; }
+  .home-heading > div:first-child { flex: 1; min-width: 0; }
+  .home-heading-actions { width: auto; flex: none; align-items: flex-end; }
+  .home-heading-actions .heading-date { display: none; }
+  .home-heading-actions .compact-add { margin-top: 20px; }
+  .finance-page .page-header { display: flex; flex-direction: column; gap: 12px; }
+  .finance-page .page-header .page-actions { width: 100%; margin-top: 0; align-items: center; justify-content: space-between; }
+  .finance-page .month-switcher { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; min-height: 44px; }
+  .finance-page .month-switcher button { min-width: 36px; min-height: 40px; flex: none; }
+  .finance-page .month-label { min-width: 65px; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
+  .month-full { display: none; }
+  .month-compact { display: inline; }
+  .finance-export-row { justify-content: flex-start; }
+}
