@@ -72,3 +72,18 @@ test('library classifies documents, images, code and common file types',()=>{
  assert.equal(categoryForFile({name:'clip.mp4',type:'video/mp4'}),'Áudio e vídeo');
  assert.equal(categoryForFile({name:'arquivo.bin',type:'application/octet-stream'}),'Outros');
 });
+
+const {extractSearchableFileText}=require('../lib/library/extraction.ts');
+const {File: NodeFile}=require('node:buffer');
+test('library indexes text, HTML and RTF without uploading file content elsewhere',async()=>{
+ const text=await extractSearchableFileText(new NodeFile(['Título\nConteúdo privado'], 'nota.txt', {type:'text/plain'}));
+ assert.match(text,/Conteúdo privado/);
+ const html=await extractSearchableFileText(new NodeFile(['<html><head><title>Projeto</title></head><body><script>secret()</script><h1>State</h1><p>Marcenaria</p></body></html>'],'pagina.html',{type:'text/html'}));
+ assert.match(html,/Marcenaria/);assert.doesNotMatch(html,/secret/);
+ const rtf=await extractSearchableFileText(new NodeFile(['{\\rtf1\\ansi Texto \\b importante\\b0\\par Segunda linha}'],'nota.rtf',{type:'application/rtf'}));
+ assert.match(rtf,/Texto/);assert.match(rtf,/Segunda linha/);
+});
+test('library safely ignores unsupported legacy binary office files',async()=>{
+ const text=await extractSearchableFileText(new NodeFile([new Uint8Array([0xD0,0xCF,0x11,0xE0])],'legado.doc',{type:'application/msword'}));
+ assert.equal(text,'');
+});
