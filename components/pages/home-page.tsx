@@ -4,10 +4,8 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
-  ExternalLink,
   Info,
   ListTodo,
-  Music2,
   Plus,
   Receipt,
   ShoppingCart,
@@ -37,8 +35,6 @@ import {
   formatCurrency,
   formatDateLong,
   formatGoalValue,
-  formatRelativeTime,
-  getDomain,
   getGreeting,
   isDoneToday,
   monthKey,
@@ -165,13 +161,6 @@ export function HomePage() {
   const shoppingEstimate = useMemo(
     () => sum(pendingShopping.map((item) => (item.price ?? 0) * item.quantity)),
     [pendingShopping],
-  );
-  const recentMedia = useMemo(
-    () =>
-      [...data.media]
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, 3),
-    [data.media],
   );
   const goals = useMemo(() => sortGoals(data.goals), [data.goals]);
   const goalsAverage = useMemo(
@@ -686,69 +675,6 @@ export function HomePage() {
           </Panel>
         </div>
 
-        <div className="col-12">
-          <Panel
-            title="Midiateca"
-            subtitle={`${data.media.length} links salvos`}
-            dotColor="var(--purple)"
-            action={
-              <Link href="/midia" className="panel-action">
-                Abrir midiateca <ChevronRight size={11} />
-              </Link>
-            }
-            flush
-          >
-            {recentMedia.length > 0 ? (
-              recentMedia.map((item) => (
-                  <a
-                    key={item.id}
-                    className="music-row"
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    <span className="music-art">
-                      {item.kind === "video" ? (
-                        <Video size={16} />
-                      ) : (
-                        <Music2 size={16} />
-                      )}
-                    </span>
-                    <span className="music-info">
-                      <span className="music-title">{item.title}</span>
-                      <span className="music-sub">
-                        {getDomain(item.url)} ·{" "}
-                        {formatRelativeTime(item.createdAt)}
-                        {item.tags.length > 0
-                          ? ` · ${item.tags.slice(0, 2).join(" · ")}`
-                          : ""}
-                      </span>
-                    </span>
-                    <ExternalLink
-                      size={13}
-                      className="muted"
-                      style={{ flex: "none" }}
-                    />
-                  </a>
-              ))
-            ) : (
-              <EmptyState
-                icon={<Video size={17} />}
-                title="Nenhum link salvo"
-                text="Guarde aquele vídeo ou playlist que você sempre esquece onde viu."
-                action={
-                  <button
-                    className="btn btn-sm btn-secondary"
-                    type="button"
-                    onClick={() => setModal({ type: "media" })}
-                  >
-                    <Plus size={12} /> Salvar link
-                  </button>
-                }
-              />
-            )}
-          </Panel>
-        </div>
       </div>
 
       <TaskFormModal
