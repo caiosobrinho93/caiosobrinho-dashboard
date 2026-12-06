@@ -256,9 +256,8 @@ export function MidiaPage() {
           </p>
         </div>
         <div className="page-actions">
-          <button type="button" className="btn btn-primary" onClick={openNew}>
-            <Plus size={14} />
-            Salvar link
+          <button type="button" className="btn btn-primary compact-add" onClick={openNew} aria-label="Salvar link" title="Salvar link">
+            <Plus size={20} aria-hidden="true" /> <span className="add-label">Salvar link</span>
           </button>
         </div>
       </div>
