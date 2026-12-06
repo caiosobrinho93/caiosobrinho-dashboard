@@ -14,7 +14,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { useStore } from "@/lib/store";
 import { formatBytes, formatRelativeTime } from "@/lib/utils";
 import {
-  deleteLibraryFile, downloadLibraryFile, indexLibraryImage, listLibraryFiles,
+  deleteLibraryFile, downloadLibraryFile, indexLibraryImage, indexLibraryPdf, listLibraryFiles,
   toggleLibraryFavorite, uploadLibraryFile,
   type LibraryCategory, type LibraryFile,
 } from "@/lib/library/client";
@@ -44,6 +44,7 @@ export function BibliotecaPage() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [busyFileId, setBusyFileId] = useState<string | null>(null);
+  const [ocrFileId, setOcrFileId] = useState<string | null>(null);
   const [ocrProgress, setOcrProgress] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -202,6 +203,7 @@ export function BibliotecaPage() {
   async function handleOcr(file: LibraryFile) {
     if (!supabase || !user) return;
     setBusyFileId(file.id);
+    setOcrFileId(file.id);
     setOcrProgress(0);
     setError("");
     setMessage("");
@@ -220,6 +222,34 @@ export function BibliotecaPage() {
       setError(cause instanceof Error ? cause.message : "Não foi possível reconhecer o texto da imagem.");
     } finally {
       setBusyFileId(null);
+      setOcrFileId(null);
+      setOcrProgress(0);
+    }
+  }
+
+  async function handlePdfOcr(file: LibraryFile) {
+    if (!supabase || !user) return;
+    setBusyFileId(file.id);
+    setOcrFileId(file.id);
+    setOcrProgress(0);
+    setError("");
+    setMessage("");
+    try {
+      const extractedText = await indexLibraryPdf(
+        supabase,
+        file,
+        user.id,
+        (page, total) => setOcrProgress(Math.round((page / total) * 100)),
+      );
+      setFiles((current) => current.map((item) =>
+        item.id === file.id ? { ...item, extractedText } : item,
+      ));
+      setMessage("Texto das páginas reconhecido e adicionado à busca.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível reconhecer o texto do PDF.");
+    } finally {
+      setBusyFileId(null);
+      setOcrFileId(null);
       setOcrProgress(0);
     }
   }
@@ -470,7 +500,18 @@ export function BibliotecaPage() {
                     title="Reconhecer texto na imagem localmente"
                   >
                     {busyFileId === file.id ? <LoaderCircle size={12} className="spin" /> : <ScanText size={12} />}
-                    {busyFileId === file.id ? "OCR " + ocrProgress + "%" : file.extractedText ? "Refazer OCR" : "OCR"}
+                    {ocrFileId === file.id ? "OCR " + ocrProgress + "%" : file.extractedText ? "Refazer OCR" : "OCR"}
+                  </button>
+                ) : file.category === "Documento" && file.fileName.toLowerCase().endsWith(".pdf") ? (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-secondary"
+                    onClick={() => void handlePdfOcr(file)}
+                    disabled={busyFileId === file.id}
+                    title="Reconhecer texto das primeiras 12 páginas deste PDF"
+                  >
+                    {busyFileId === file.id ? <LoaderCircle size={12} className="spin" /> : <ScanText size={12} />}
+                    {ocrFileId === file.id ? "PDF " + ocrProgress + "%" : file.extractedText ? "Refazer OCR PDF" : "OCR PDF"}
                   </button>
                 ) : null}
                 {confirmDeleteId === file.id ? (
