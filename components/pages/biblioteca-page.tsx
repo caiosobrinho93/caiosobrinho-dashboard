@@ -598,7 +598,10 @@ export function BibliotecaPage() {
             ? "Experimente outra busca ou escolha outro tipo de arquivo."
             : "Adicione documentos, imagens, códigos e referências para manter tudo organizado."}
           action={!query && filter === "Tudo" && isAvailable ? (
-            <button type="button" className="btn btn-sm btn-secondary" onClick={() => fileInputRef.current?.click()}>
+            <button type="button" className="btn btn-sm btn-secondary" onClick={() => {
+              setError("");
+              setUploadOpen(true);
+            }}>
               <Plus size={12} /> Adicionar arquivos
             </button>
           ) : undefined}
