@@ -1660,3 +1660,123 @@ select.input {
 @media (prefers-reduced-motion: reduce) {
   .library-dropzone, .library-file-card { transition: none; }
 }
+
+/* Shared information hierarchy and touch targets */
+.shop-summary {
+  border-radius: 14px;
+}
+.shop-summary-item {
+  padding: 13px 15px;
+}
+.shop-summary-label {
+  color: #9fa9b7;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.shop-summary-value {
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.shop-summary-value.small {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.settings-hint {
+  color: #a5afbd;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.system-row {
+  font-size: 12px;
+}
+.system-row-value {
+  max-width: 58%;
+  color: #a5afbd;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.tx-row {
+  padding: 12px 15px;
+}
+.tx-description {
+  color: #e0e4eb;
+  font-size: 13px;
+}
+.tx-meta,
+.media-meta,
+.goal-deadline,
+.goal-remaining {
+  color: #9da8b6;
+  font-size: 11px;
+}
+.chip-count {
+  font-family: var(--font-ui);
+  font-size: 10px;
+}
+.quick-add {
+  min-height: 46px;
+  gap: 9px;
+  padding: 4px 5px 4px 14px;
+  border-radius: 11px;
+}
+.quick-add input {
+  height: 38px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+}
+.quick-add-submit {
+  min-height: 36px;
+  height: 36px;
+  padding-inline: 12px;
+  border-radius: 7px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 650;
+}
+.task-group-head {
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+.task-check,
+.shop-check {
+  min-width: 36px;
+  min-height: 36px;
+}
+.empty-title {
+  color: #e0e4eb;
+  font-size: 14px;
+  font-weight: 600;
+}
+.empty-text {
+  color: #a5afbd;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.label .optional {
+  color: #9aa4b2;
+  font-size: 10px;
+}
+@media (max-width: 380px) {
+  .page-title {
+    font-size: 28px;
+  }
+  .home-title {
+    font-size: 29px;
+  }
+  .shop-summary-item {
+    padding: 11px 9px;
+  }
+  .shop-summary-label {
+    font-size: 10px;
+  }
+  .shop-summary-value {
+    font-size: 18px;
+  }
+}
+
