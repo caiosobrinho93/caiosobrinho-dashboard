@@ -2,7 +2,7 @@ const MAX_INDEX_BYTES = 20 * 1024 * 1024;
 const MAX_INDEX_TEXT = 500_000;
 const MAX_ZIP_ENTRIES = 300;
 const MAX_XML_BYTES = 4 * 1024 * 1024;
-const PDFJS_VERSION = "5.4.530";
+const PDFJS_VERSION = "5.7.284";
 const TESSERACT_VERSION = "7.0.0";
 
 type PdfJsItem = { str?: unknown };
@@ -601,7 +601,6 @@ export async function recognizePdfOcrText(
         if (!context) throw new Error("Não foi possível preparar a página do PDF para OCR.");
 
         await page.render({
-          canvas: null,
           canvasContext: context,
           viewport,
         }).promise;
