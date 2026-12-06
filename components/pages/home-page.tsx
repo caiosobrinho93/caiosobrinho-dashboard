@@ -728,7 +728,7 @@ export function HomePage() {
             flush
           >
             {recentMedia.length > 0 ? (
-                {recentMedia.map((item) => (
+              recentMedia.map((item) => (
                   <a
                     key={item.id}
                     className="music-row"
@@ -759,7 +759,7 @@ export function HomePage() {
                       style={{ flex: "none" }}
                     />
                   </a>
-                ))}
+              ))
             ) : (
               <EmptyState
                 icon={<Video size={17} />}
