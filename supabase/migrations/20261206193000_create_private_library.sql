@@ -56,7 +56,7 @@ create or replace function public.refresh_library_search_document()
 returns trigger
 language plpgsql
 set search_path = pg_catalog, public
-as $
+as $func$
 begin
   new.search_document :=
     setweight(to_tsvector('simple'::regconfig, coalesce(new.file_name, '')), 'A') ||
@@ -65,7 +65,7 @@ begin
     setweight(to_tsvector('simple'::regconfig, coalesce(new.extracted_text, '')), 'C');
   return new;
 end;
-$;
+$func$;
 
 drop trigger if exists library_files_refresh_search_document on public.library_files;
 create trigger library_files_refresh_search_document
