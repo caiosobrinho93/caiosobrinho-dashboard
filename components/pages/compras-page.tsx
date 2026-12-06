@@ -165,9 +165,8 @@ export function ComprasPage() {
           </p>
         </div>
         <div className="page-actions">
-          <button type="button" className="btn btn-primary" onClick={openNew}>
-            <Plus size={14} />
-            Adicionar item
+          <button type="button" className="btn btn-primary compact-add" onClick={openNew} aria-label="Adicionar item" title="Adicionar item">
+            <Plus size={20} aria-hidden="true" /> <span className="add-label">Adicionar item</span>
           </button>
         </div>
       </div>
