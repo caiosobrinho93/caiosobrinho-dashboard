@@ -10,7 +10,6 @@ import {
   Music2,
   Plus,
   Receipt,
-  RefreshCw,
   ShoppingCart,
   Target,
   TrendingDown,
@@ -29,8 +28,6 @@ import { TaskRow } from "@/components/tasks/task-row";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
-import { useAuth } from "@/components/auth-provider";
-import { hapticTap } from "@/lib/native";
 import { useStore } from "@/lib/store";
 import type { Task } from "@/lib/types";
 import { categoryColor, SHOPPING_CATEGORY_COLORS } from "@/lib/constants";
@@ -68,28 +65,9 @@ export function HomePage() {
     toggleShoppingItem,
     dismissDemoBanner,
     clearAll,
-    syncNow,
-    cloudConfigured,
   } = useStore();
-  const { user } = useAuth();
   const [modal, setModal] = useState<HomeModal>(null);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    void hapticTap();
-    try {
-      if (cloudConfigured && user) {
-        await syncNow();
-      }
-    } catch {
-      // Ignora
-    } finally {
-      window.location.reload();
-    }
-  };
-
   const firstName = data.settings.name.trim().split(/\s+/)[0] || "por aí";
   const greeting = getGreeting();
   const now = new Date();
@@ -307,28 +285,6 @@ export function HomePage() {
       ) : null}
 
       <div className="quick-actions" aria-label="Ações rápidas">
-        <button
-          type="button"
-          className="quick-action"
-          onClick={handleRefresh}
-          disabled={refreshing}
-          title="Atualizar feed e dados"
-        >
-          <RefreshCw
-            size={14}
-            className={refreshing ? "spin" : ""}
-            style={{ color: "var(--teal)" }}
-          />
-          Atualizar
-        </button>
-        <button
-          type="button"
-          className="quick-action"
-          onClick={() => setModal({ type: "task" })}
-        >
-          <ListTodo size={14} style={{ color: "var(--yellow)" }} />
-          Nova tarefa
-        </button>
         <button
           type="button"
           className="quick-action"
