@@ -233,7 +233,8 @@ async function readZipEntry(
   }
 
   try {
-    const stream = new Blob([payload]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    const compressedBuffer = payload.slice().buffer as ArrayBuffer;
+    const stream = new Blob([compressedBuffer]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
     const reader = stream.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
@@ -336,8 +337,9 @@ async function extractPresentation(bytes: Uint8Array): Promise<string> {
 
 async function extractSpreadsheet(bytes: Uint8Array): Promise<string> {
   const directory = readZipDirectory(bytes);
-  const workbook = await zipXml(bytes, directory, "xl/workbook.xml");
-  const relationships = await zipXml(bytes, directory, "xl/_rels/workbook.xml.rels");
+  const budget: ZipBudget = { remaining: 16 * 1024 * 1024 };
+  const workbook = await zipXml(bytes, directory, "xl/workbook.xml", budget);
+  const relationships = await zipXml(bytes, directory, "xl/_rels/workbook.xml.rels", budget);
   if (!workbook || !relationships) return "";
 
   const relationshipTargets = new Map<string, string>();
@@ -347,7 +349,6 @@ async function extractSpreadsheet(bytes: Uint8Array): Promise<string> {
     if (id && target) relationshipTargets.set(id, normalizeZipPath("xl/" + target));
   }
 
-  const budget: ZipBudget = { remaining: 16 * 1024 * 1024 };
   const sharedStringsDoc = await zipXml(bytes, directory, "xl/sharedStrings.xml", budget);
   const sharedStrings = sharedStringsDoc
     ? elements(sharedStringsDoc, "si").map((item) =>
