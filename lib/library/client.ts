@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   extractSearchableFileText,
   recognizeImageText,
+  recognizePdfOcrText,
 } from "@/lib/library/extraction";
 
 export const LIBRARY_BUCKET = "private-library";
@@ -291,6 +292,39 @@ export async function deleteLibraryFile(
   if (rowError) {
     throw new Error("O arquivo foi removido do armazenamento, mas o registro não foi atualizado. Atualize a biblioteca para corrigir.");
   }
+}
+
+export async function indexLibraryPdf(
+  client: SupabaseClient,
+  file: LibraryFile,
+  userId: string,
+  onProgress?: (page: number, total: number) => void,
+): Promise<string> {
+  if (file.category !== "Documento" || extensionOf(file.fileName) !== "pdf") {
+    throw new Error("O OCR de páginas está disponível para arquivos PDF.");
+  }
+
+  const { data, error: downloadError } = await client.storage
+    .from(LIBRARY_BUCKET)
+    .download(file.objectPath);
+  if (downloadError) throw downloadError;
+
+  const extractedText = await recognizePdfOcrText(
+    new File([data], file.fileName, { type: "application/pdf" }),
+    onProgress,
+  );
+  if (!extractedText) {
+    throw new Error("O OCR terminou, mas não encontrou texto legível nas primeiras páginas.");
+  }
+
+  const { error: updateError } = await client
+    .from("library_files")
+    .update({ extracted_text: extractedText })
+    .eq("id", file.id)
+    .eq("user_id", userId);
+  if (updateError) throw updateError;
+
+  return extractedText;
 }
 
 export async function indexLibraryImage(
