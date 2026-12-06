@@ -6,7 +6,14 @@ import {
   Cloud,
   CornerDownLeft,
   Download,
+  FileText,
+  ListTodo,
   LogIn,
+  ShoppingCart,
+  StickyNote,
+  Target,
+  Video,
+  Wallet,
   Plus,
   RefreshCw,
   Search,
@@ -17,7 +24,9 @@ import type { LucideIcon } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { NAV_ITEMS, SETTINGS_ITEM } from "@/components/nav";
 import { useStore } from "@/lib/store";
-import { downloadTextFile } from "@/lib/utils";
+import { downloadTextFile, formatBytes } from "@/lib/utils";
+import { getSupabaseClient } from "@/lib/supabase/client";
+import { searchLibraryFiles } from "@/lib/library/client";
 
 type PaletteItem = {
   id: string;
@@ -48,6 +57,7 @@ export function CommandPalette({
   const { user } = useAuth();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [libraryResults, setLibraryResults] = useState<PaletteItem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -164,13 +174,113 @@ export function CommandPalette({
     return [...navigation, ...create, ...system];
   }, [data, pendingCount, syncNow, user]);
 
+  const recordItems = useMemo<PaletteItem[]>(() => [
+    ...data.tasks.map((task) => ({
+      id: "record-task-" + task.id,
+      label: task.title,
+      group: "Dados",
+      hint: "Tarefa · " + task.list,
+      icon: ListTodo,
+      href: "/tarefas",
+      keywords: task.notes + " " + task.priority + " " + (task.done ? "concluída" : "pendente"),
+    })),
+    ...data.shopping.map((item) => ({
+      id: "record-shopping-" + item.id,
+      label: item.name,
+      group: "Dados",
+      hint: "Compra · " + item.category,
+      icon: ShoppingCart,
+      href: "/compras",
+      keywords: item.category + " " + item.quantity + " " + item.unit,
+    })),
+    ...data.transactions.map((item) => ({
+      id: "record-transaction-" + item.id,
+      label: item.description,
+      group: "Dados",
+      hint: (item.type === "receita" ? "Receita · " : "Despesa · ") + item.category,
+      icon: Wallet,
+      href: "/financas",
+      keywords: item.category + " " + item.date + " " + item.amount,
+    })),
+    ...data.goals.map((item) => ({
+      id: "record-goal-" + item.id,
+      label: item.title,
+      group: "Dados",
+      hint: "Meta",
+      icon: Target,
+      href: "/metas",
+      keywords: item.unit + " " + item.target + " " + item.current,
+    })),
+    ...data.notes.map((item) => ({
+      id: "record-note-" + item.id,
+      label: item.title,
+      group: "Dados",
+      hint: item.pinned ? "Nota · fixada" : "Nota",
+      icon: StickyNote,
+      href: "/notas",
+      keywords: item.body,
+    })),
+    ...data.media.map((item) => ({
+      id: "record-media-" + item.id,
+      label: item.title,
+      group: "Dados",
+      hint: item.kind === "video" ? "Vídeo" : "Música",
+      icon: Video,
+      href: "/midia",
+      keywords: item.url + " " + item.tags.join(" "),
+    })),
+  ], [data]);
+
+  useEffect(() => {
+    const term = query.trim();
+    if (!open || !term || !user) {
+      setLibraryResults([]);
+      return;
+    }
+
+    const client = getSupabaseClient();
+    if (!client) {
+      setLibraryResults([]);
+      return;
+    }
+
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void searchLibraryFiles(client, user.id, term, 6)
+        .then((files) => {
+          if (!active) return;
+          setLibraryResults(files.map((file) => ({
+            id: "library-" + file.id,
+            label: file.fileName,
+            group: "Biblioteca",
+            hint: file.category + " · " + formatBytes(file.fileSize),
+            icon: FileText,
+            href: "/biblioteca?q=" + encodeURIComponent(file.fileName),
+            keywords: file.description + " " + file.tags.join(" "),
+          })));
+        })
+        .catch(() => {
+          if (active) setLibraryResults([]);
+        });
+    }, 220);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [open, query, user]);
+
   const filtered = useMemo(() => {
     const term = normalize(query.trim());
     if (!term) return items;
-    return items.filter((item) =>
-      normalize(`${item.label} ${item.group} ${item.keywords ?? ""}`).includes(term),
+    const commands = items.filter((item) =>
+      normalize(item.label + " " + item.group + " " + (item.keywords ?? "")).includes(term),
     );
-  }, [items, query]);
+    const records = recordItems.filter((item) =>
+      normalize(item.label + " " + (item.keywords ?? "")).includes(term),
+    ).slice(0, 12);
+    return [...commands, ...records, ...libraryResults].slice(0, 40);
+  }, [items, recordItems, libraryResults, query]);
 
   useEffect(() => {
     if (!open) return;
@@ -236,7 +346,7 @@ export function CommandPalette({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Buscar páginas, comandos e ações..."
+            placeholder="Buscar páginas, registros e arquivos..."
             aria-label="Buscar comandos"
             autoComplete="off"
             spellCheck={false}
