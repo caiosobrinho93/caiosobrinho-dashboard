@@ -1536,6 +1536,15 @@ select.input {
   transition: border-color 150ms ease, background 150ms ease;
 }
 .library-dropzone:hover { border-color: var(--accent); background: #ffffff08; }
+.library-dropzone.is-dragging {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border), 0 0 28px #c2cad70d;
+}
+.library-dropzone:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 .library-dropzone > strong { color: var(--text-strong, #e7e9ef); font-size: 13px; }
 .library-dropzone > span:last-of-type { color: var(--muted); font-size: 11px; }
 .library-drop-icon {
@@ -1560,6 +1569,12 @@ select.input {
 .library-upload-footer {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   color: var(--muted); font-size: 12px;
+}
+.library-upload-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
 }
 .library-notice { display: flex; align-items: flex-start; gap: 12px; color: var(--accent); }
 .library-notice strong { display: block; color: var(--text-strong); font-size: 12px; margin-bottom: 4px; }
@@ -1624,6 +1639,10 @@ select.input {
 .library-file-bottom span:last-child { text-align: right; }
 .library-file-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; border-top: 1px solid var(--border-soft); padding-top: 10px; }
 .library-file-actions .btn { min-height: 36px; }
+.library-file-actions .library-icon-action {
+  min-width: 36px;
+  min-height: 36px;
+}
 @media (min-width: 900px) {
   .library-toolbar { flex-direction: row; align-items: center; }
   .library-toolbar .chips { flex: 1; min-width: 0; }
@@ -1634,6 +1653,9 @@ select.input {
   .library-upload-footer { align-items: flex-start; flex-direction: column; }
   .library-upload-footer .btn { width: 100%; justify-content: center; }
   .library-grid { grid-template-columns: minmax(0, 1fr); }
+  .library-file-actions { gap: 6px; }
+  .library-file-actions .btn { flex: 1; }
+  .library-file-actions .library-icon-action { min-width: 40px; min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .library-dropzone, .library-file-card { transition: none; }
