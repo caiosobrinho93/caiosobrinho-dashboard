@@ -10,7 +10,7 @@ type PdfJsPage = {
   getTextContent: () => Promise<{ items: PdfJsItem[] }>;
   getViewport: (options: { scale: number }) => { width: number; height: number };
   render: (options: {
-    canvas: HTMLCanvasElement;
+    canvas?: HTMLCanvasElement | null;
     canvasContext: CanvasRenderingContext2D;
     viewport: { width: number; height: number };
   }) => { promise: Promise<void> };
@@ -556,6 +556,74 @@ async function getTesseract(): Promise<TesseractModule> {
       });
   }
   return tesseractModulePromise;
+}
+
+export async function recognizePdfOcrText(
+  file: File,
+  onProgress?: (page: number, total: number) => void,
+): Promise<string> {
+  if (file.size <= 0 || file.size > 50 * 1024 * 1024) {
+    throw new Error("Para OCR, o PDF precisa ter até 50 MB.");
+  }
+
+  const [pdfjs, tesseract] = await Promise.all([getPdfJs(), getTesseract()]);
+  const workerBase = "https://cdn.jsdelivr.net/npm/tesseract.js@" + TESSERACT_VERSION;
+  const worker = await tesseract.createWorker("por+eng", 1, {
+    workerPath: workerBase + "/dist/worker.min.js",
+    langPath: "https://tessdata.projectnaptha.com/4.0.0",
+    corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0",
+  });
+
+  const task = pdfjs.getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    isEvalSupported: false,
+    useWorkerFetch: false,
+  });
+
+  let document: PdfJsDocument | null = null;
+  try {
+    document = await task.promise;
+    const pageCount = Math.min(document.numPages, 12);
+    const output: string[] = [];
+
+    for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+      const page = await document.getPage(pageNumber);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const longestSide = Math.max(baseViewport.width, baseViewport.height, 1);
+      const scale = Math.min(1.5, 2200 / longestSide);
+      const viewport = page.getViewport({ scale });
+      const canvas = window.document.createElement("canvas");
+      canvas.width = Math.max(1, Math.ceil(viewport.width));
+      canvas.height = Math.max(1, Math.ceil(viewport.height));
+
+      try {
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Não foi possível preparar a página do PDF para OCR.");
+
+        await page.render({
+          canvas: null,
+          canvasContext: context,
+          viewport,
+        }).promise;
+
+        const result = await worker.recognize(canvas);
+        const text = trimText(result.data.text);
+        if (text) output.push(text);
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+        page.cleanup?.();
+      }
+
+      onProgress?.(pageNumber, pageCount);
+      if (output.join("\n").length >= MAX_INDEX_TEXT) break;
+    }
+
+    return trimText(output.join("\n\n"));
+  } finally {
+    await worker.terminate();
+    await document?.destroy();
+  }
 }
 
 export async function recognizeImageText(
