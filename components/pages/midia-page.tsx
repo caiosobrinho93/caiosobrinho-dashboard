@@ -392,19 +392,19 @@ export function MidiaPage() {
         )
       ) : filtered.length > 0 ? (
         <Panel title="Músicas e playlists" subtitle={`${filtered.length} links`} dotColor="var(--purple)" flush>
-            <div className="media-list">
-              {filtered.map((item) => (
-                <MusicRow
-                  key={item.id}
-                  item={item}
-                  onEdit={() => {
-                    setEditing(item);
-                    setFormOpen(true);
-                  }}
-                  onToggleFavorite={() => toggleMediaFavorite(item.id)}
-                />
-              ))}
-            </div>
+          <div className="media-list">
+            {filtered.map((item) => (
+              <MusicRow
+                key={item.id}
+                item={item}
+                onEdit={() => {
+                  setEditing(item);
+                  setFormOpen(true);
+                }}
+                onToggleFavorite={() => toggleMediaFavorite(item.id)}
+              />
+            ))}
+          </div>
         </Panel>
       ) : (
         <Panel title="Músicas e playlists" dotColor="var(--purple)">
