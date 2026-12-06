@@ -1,0 +1,437 @@
+"use client";
+
+import {
+  AlertCircle, Download, File, FileArchive, FileCode2, FileImage,
+  FileSpreadsheet, FileText, FolderOpen, LoaderCircle, Plus, Search,
+  ShieldCheck, Star, Trash2, X,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useAuth } from "@/components/auth-provider";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Panel } from "@/components/ui/panel";
+import { getSupabaseClient } from "@/lib/supabase/client";
+import { useStore } from "@/lib/store";
+import { formatBytes, formatRelativeTime } from "@/lib/utils";
+import {
+  deleteLibraryFile, downloadLibraryFile, listLibraryFiles,
+  toggleLibraryFavorite, uploadLibraryFile,
+  type LibraryCategory, type LibraryFile,
+} from "@/lib/library/client";
+
+const FILTERS: Array<"Tudo" | LibraryCategory> = [
+  "Tudo", "Documento", "Imagem", "Código", "Planilha",
+  "Apresentação", "Compactado", "Áudio e vídeo", "Outros",
+];
+
+function FileIcon({ category }: { category: LibraryCategory }) {
+  const common = { size: 19, strokeWidth: 1.7 };
+  switch (category) {
+    case "Imagem": return <FileImage {...common} />;
+    case "Código": return <FileCode2 {...common} />;
+    case "Planilha": return <FileSpreadsheet {...common} />;
+    case "Compactado": return <FileArchive {...common} />;
+    case "Documento":
+    case "Apresentação": return <FileText {...common} />;
+    default: return <File {...common} />;
+  }
+}
+
+export function BibliotecaPage() {
+  const { user } = useAuth();
+  const { cloudConfigured } = useStore();
+  const [files, setFiles] = useState<LibraryFile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [busyFileId, setBusyFileId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("Tudo");
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [description, setDescription] = useState("");
+  const [tagsInput, setTagsInput] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const supabase = useMemo(
+    () => (cloudConfigured && user ? getSupabaseClient() : null),
+    [cloudConfigured, user],
+  );
+
+  const refresh = useCallback(async () => {
+    if (!supabase || !user) {
+      setFiles([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      setFiles(await listLibraryFiles(supabase, user.id));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível carregar a biblioteca.");
+    } finally {
+      setLoading(false);
+    }
+  }, [supabase, user]);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const visibleFiles = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase("pt-BR");
+    return files.filter((item) => {
+      if (filter !== "Tudo" && item.category !== filter) return false;
+      if (!term) return true;
+      const searchable = [
+        item.fileName, item.category, item.description,
+        item.tags.join(" "), item.extractedText,
+      ].join(" ").toLocaleLowerCase("pt-BR");
+      return searchable.includes(term);
+    });
+  }, [files, filter, query]);
+
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of files) {
+      counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+    }
+    return counts;
+  }, [files]);
+
+  async function handleUpload(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !user || selectedFiles.length === 0) return;
+
+    setUploading(true);
+    setError("");
+    setMessage("");
+    let uploaded = 0;
+    const tags = tagsInput.split(",").map((tag) => tag.trim()).filter(Boolean);
+
+    try {
+      for (const file of selectedFiles) {
+        await uploadLibraryFile(supabase, user.id, file, description, tags);
+        uploaded += 1;
+      }
+      setSelectedFiles([]);
+      setDescription("");
+      setTagsInput("");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setMessage(
+        uploaded + " arquivo" + (uploaded === 1 ? "" : "s") +
+        " adicionado" + (uploaded === 1 ? "" : "s") + " à biblioteca.",
+      );
+      await refresh();
+    } catch (cause) {
+      setError(
+        (cause instanceof Error ? cause.message : "Não foi possível enviar os arquivos.") +
+        (uploaded > 0 ? " " + uploaded + " arquivo(s) já foram enviados." : ""),
+      );
+      if (uploaded > 0) await refresh();
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleDownload(file: LibraryFile) {
+    if (!supabase) return;
+    setBusyFileId(file.id);
+    setError("");
+    try {
+      await downloadLibraryFile(supabase, file);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível baixar o arquivo.");
+    } finally {
+      setBusyFileId(null);
+    }
+  }
+
+  async function handleFavorite(file: LibraryFile) {
+    if (!supabase || !user) return;
+    setBusyFileId(file.id);
+    setError("");
+    try {
+      await toggleLibraryFavorite(supabase, file, user.id);
+      setFiles((current) => current.map((item) =>
+        item.id === file.id ? { ...item, favorite: !item.favorite } : item
+      ));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível atualizar o favorito.");
+    } finally {
+      setBusyFileId(null);
+    }
+  }
+
+  async function handleDelete(file: LibraryFile) {
+    if (!supabase || !user) return;
+    setBusyFileId(file.id);
+    setError("");
+    try {
+      await deleteLibraryFile(supabase, file, user.id);
+      setFiles((current) => current.filter((item) => item.id !== file.id));
+      setConfirmDeleteId(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível excluir o arquivo.");
+    } finally {
+      setBusyFileId(null);
+    }
+  }
+
+  const isAvailable = Boolean(user && cloudConfigured && supabase);
+
+  return (
+    <div className="page library-page">
+      <div className="page-header">
+        <div className="page-heading">
+          <Breadcrumb segments={[{ label: "biblioteca" }]} />
+          <h1 className="page-title">Biblioteca</h1>
+          <p className="page-subtitle">
+            Arquivos, documentos, imagens, códigos e referências em um só lugar.
+          </p>
+        </div>
+        <div className="page-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={!isAvailable || uploading}
+          >
+            <Plus size={14} /> Adicionar arquivos
+          </button>
+        </div>
+      </div>
+
+      <div className="shop-summary library-summary">
+        <div className="shop-summary-item">
+          <div className="shop-summary-label">Arquivos</div>
+          <div className="shop-summary-value">{files.length}</div>
+        </div>
+        <div className="shop-summary-item">
+          <div className="shop-summary-label">Favoritos</div>
+          <div className="shop-summary-value">{files.filter((item) => item.favorite).length}</div>
+        </div>
+        <div className="shop-summary-item">
+          <div className="shop-summary-label">Conteúdo indexado</div>
+          <div className="shop-summary-value">{files.filter((item) => item.extractedText).length}</div>
+        </div>
+      </div>
+
+      {!isAvailable ? (
+        <Panel title="Biblioteca privada" dotColor="var(--blue)">
+          <div className="library-notice">
+            <ShieldCheck size={18} />
+            <div>
+              <strong>Entre na sua conta para usar a biblioteca</strong>
+              <p>
+                Os arquivos são armazenados em um bucket privado e vinculados à sua conta.
+                Ative a sincronização do Supabase para acessar a biblioteca no PC e no Android.
+              </p>
+            </div>
+          </div>
+        </Panel>
+      ) : (
+        <Panel title="Adicionar à biblioteca" subtitle="armazenamento privado" dotColor="var(--blue)">
+          <form className="library-upload-form" onSubmit={handleUpload}>
+            <label className="library-dropzone" htmlFor="library-files">
+              <span className="library-drop-icon"><FolderOpen size={21} /></span>
+              <strong>
+                {selectedFiles.length > 0
+                  ? selectedFiles.length + " arquivo" + (selectedFiles.length === 1 ? "" : "s") + " selecionado" + (selectedFiles.length === 1 ? "" : "s")
+                  : "Selecione arquivos para guardar"}
+              </strong>
+              <span>Documentos, imagens, planilhas, códigos, áudios e outros formatos · até 50 MB por arquivo</span>
+              <input
+                ref={fileInputRef}
+                id="library-files"
+                type="file"
+                multiple
+                onChange={(event) => setSelectedFiles(Array.from(event.currentTarget.files ?? []))}
+                disabled={uploading}
+              />
+            </label>
+
+            {selectedFiles.length > 0 ? (
+              <div className="library-selected-files">
+                {selectedFiles.slice(0, 4).map((file) => (
+                  <span key={file.name + "-" + file.lastModified}>
+                    {file.name} <small>{formatBytes(file.size)}</small>
+                  </span>
+                ))}
+                {selectedFiles.length > 4 ? <span>+{selectedFiles.length - 4} outros</span> : null}
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => {
+                    setSelectedFiles([]);
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                  }}
+                  aria-label="Limpar seleção"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            ) : null}
+
+            <div className="library-upload-fields">
+              <label>
+                <span>Descrição (opcional)</span>
+                <textarea
+                  className="input library-textarea"
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  maxLength={2000}
+                  placeholder="Contexto, conteúdo ou observações sobre os arquivos..."
+                  rows={2}
+                />
+              </label>
+              <label>
+                <span>Tags (separadas por vírgula)</span>
+                <input
+                  className="input"
+                  value={tagsInput}
+                  onChange={(event) => setTagsInput(event.target.value)}
+                  placeholder="trabalho, estudos, referência..."
+                  maxLength={500}
+                />
+              </label>
+            </div>
+
+            <div className="library-upload-footer">
+              <span>Arquivos de texto e código têm o conteúdo indexado automaticamente.</span>
+              <button type="submit" className="btn btn-primary" disabled={uploading || selectedFiles.length === 0}>
+                {uploading ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />}
+                {uploading ? "Enviando..." : "Enviar arquivos"}
+              </button>
+            </div>
+          </form>
+        </Panel>
+      )}
+
+      {error ? (
+        <div className="library-feedback error" role="alert">
+          <AlertCircle size={14} /> {error}
+        </div>
+      ) : null}
+      {message ? (
+        <div className="library-feedback success" role="status">
+          <ShieldCheck size={14} /> {message}
+        </div>
+      ) : null}
+
+      <div className="library-toolbar">
+        <div className="chips scroll" role="group" aria-label="Filtrar arquivos por tipo">
+          {FILTERS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              className={"chip" + (filter === option ? " active" : "")}
+              onClick={() => setFilter(option)}
+              aria-pressed={filter === option}
+            >
+              {option}
+              <span className="chip-count">
+                {option === "Tudo" ? files.length : (categoryCounts.get(option) ?? 0)}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="search-field library-search">
+          <Search size={13} />
+          <input
+            className="input"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Buscar nome, descrição, tag ou conteúdo indexado..."
+            aria-label="Buscar na biblioteca"
+          />
+        </div>
+      </div>
+
+      <div className="library-results-head">
+        <span>{visibleFiles.length} de {files.length} arquivo{files.length === 1 ? "" : "s"}</span>
+        <button type="button" className="link-btn" onClick={() => void refresh()} disabled={loading}>
+          {loading ? <LoaderCircle size={12} className="spin" /> : null}
+          Atualizar lista
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="library-loading"><LoaderCircle size={18} className="spin" /> Carregando biblioteca...</div>
+      ) : visibleFiles.length > 0 ? (
+        <div className="library-grid">
+          {visibleFiles.map((file) => (
+            <article className="library-file-card" key={file.id}>
+              <div className="library-file-top">
+                <span className={"library-file-icon category-" + file.category.toLowerCase().replace(/[^a-z0-9]+/g, "-")}>
+                  <FileIcon category={file.category} />
+                </span>
+                <div className="library-file-heading">
+                  <strong title={file.fileName}>{file.fileName}</strong>
+                  <span>{file.category} · {formatBytes(file.fileSize)}</span>
+                </div>
+                <button
+                  type="button"
+                  className={"library-icon-action" + (file.favorite ? " favorite" : "")}
+                  onClick={() => void handleFavorite(file)}
+                  disabled={busyFileId === file.id}
+                  aria-label={file.favorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+                  aria-pressed={file.favorite}
+                >
+                  <Star size={14} fill={file.favorite ? "currentColor" : "none"} />
+                </button>
+              </div>
+
+              {file.description ? <p className="library-file-description">{file.description}</p> : null}
+
+              {file.tags.length > 0 ? (
+                <div className="library-tags">
+                  {file.tags.slice(0, 5).map((tag) => <span key={tag}>{tag}</span>)}
+                </div>
+              ) : null}
+
+              <div className="library-file-bottom">
+                <span>{formatRelativeTime(file.createdAt)}</span>
+                <span>{file.extractedText ? "Conteúdo indexado" : "Busca por metadados"}</span>
+              </div>
+
+              <div className="library-file-actions">
+                <button type="button" className="btn btn-sm btn-secondary" onClick={() => void handleDownload(file)} disabled={busyFileId === file.id}>
+                  {busyFileId === file.id ? <LoaderCircle size={12} className="spin" /> : <Download size={12} />}
+                  Baixar
+                </button>
+                {confirmDeleteId === file.id ? (
+                  <>
+                    <button type="button" className="btn btn-sm btn-danger" onClick={() => void handleDelete(file)} disabled={busyFileId === file.id}>
+                      Confirmar exclusão
+                    </button>
+                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirmDeleteId(null)}>
+                      Cancelar
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="library-icon-action danger" onClick={() => setConfirmDeleteId(file.id)} aria-label={"Excluir " + file.fileName}>
+                    <Trash2 size={13} />
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          icon={<FolderOpen size={18} />}
+          title={query || filter !== "Tudo" ? "Nenhum arquivo encontrado" : "Sua biblioteca está vazia"}
+          text={query || filter !== "Tudo"
+            ? "Experimente outra busca ou escolha outro tipo de arquivo."
+            : "Adicione documentos, imagens, códigos e referências para manter tudo organizado."}
+          action={!query && filter === "Tudo" && isAvailable ? (
+            <button type="button" className="btn btn-sm btn-secondary" onClick={() => fileInputRef.current?.click()}>
+              <Plus size={12} /> Adicionar arquivos
+            </button>
+          ) : undefined}
+        />
+      )}
+    </div>
+  );
+}
