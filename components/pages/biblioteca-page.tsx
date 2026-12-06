@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { useAuth } from "@/components/auth-provider";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Modal } from "@/components/ui/modal";
 import { Panel } from "@/components/ui/panel";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useStore } from "@/lib/store";
@@ -43,6 +44,7 @@ export function BibliotecaPage() {
   const [files, setFiles] = useState<LibraryFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const [busyFileId, setBusyFileId] = useState<string | null>(null);
   const [ocrFileId, setOcrFileId] = useState<string | null>(null);
   const [ocrProgress, setOcrProgress] = useState(0);
@@ -159,6 +161,7 @@ export function BibliotecaPage() {
         uploaded + " arquivo" + (uploaded === 1 ? "" : "s") +
         " adicionado" + (uploaded === 1 ? "" : "s") + " à biblioteca.",
       );
+      setUploadOpen(false);
       await refresh();
     } catch (cause) {
       setError(
@@ -285,7 +288,7 @@ export function BibliotecaPage() {
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => setUploadOpen(true)}
             disabled={!isAvailable || uploading}
           >
             <Plus size={14} /> Adicionar arquivos
@@ -309,7 +312,7 @@ export function BibliotecaPage() {
       </div>
 
       {!isAvailable ? (
-        <Panel title="Biblioteca privada" dotColor="var(--blue)">
+        <Panel title="Biblioteca privada" dotColor="var(--accent)">
           <div className="library-notice">
             <ShieldCheck size={18} />
             <div>
@@ -321,83 +324,108 @@ export function BibliotecaPage() {
             </div>
           </div>
         </Panel>
-      ) : (
-        <Panel title="Adicionar à biblioteca" subtitle="armazenamento privado" dotColor="var(--blue)">
-          <form className="library-upload-form" onSubmit={handleUpload}>
-            <label className="library-dropzone" htmlFor="library-files">
-              <span className="library-drop-icon"><FolderOpen size={21} /></span>
-              <strong>
-                {selectedFiles.length > 0
-                  ? selectedFiles.length + " arquivo" + (selectedFiles.length === 1 ? "" : "s") + " selecionado" + (selectedFiles.length === 1 ? "" : "s")
-                  : "Selecione arquivos para guardar"}
-              </strong>
-              <span>Documentos, imagens, planilhas, códigos, áudios e outros formatos · até 50 MB por arquivo</span>
-              <input
-                ref={fileInputRef}
-                id="library-files"
-                type="file"
-                multiple
-                onChange={(event) => setSelectedFiles(Array.from(event.currentTarget.files ?? []))}
-                disabled={uploading}
-              />
-            </label>
+      ) : null}
 
-            {selectedFiles.length > 0 ? (
-              <div className="library-selected-files">
-                {selectedFiles.slice(0, 4).map((file) => (
-                  <span key={file.name + "-" + file.lastModified}>
-                    {file.name} <small>{formatBytes(file.size)}</small>
-                  </span>
-                ))}
-                {selectedFiles.length > 4 ? <span>+{selectedFiles.length - 4} outros</span> : null}
-                <button
-                  type="button"
-                  className="icon-btn"
-                  onClick={() => {
-                    setSelectedFiles([]);
-                    if (fileInputRef.current) fileInputRef.current.value = "";
-                  }}
-                  aria-label="Limpar seleção"
-                >
-                  <X size={13} />
-                </button>
-              </div>
-            ) : null}
+      <Modal
+        open={uploadOpen && isAvailable}
+        onClose={() => {
+          if (!uploading) setUploadOpen(false);
+        }}
+        title="Adicionar à biblioteca"
+        subtitle="Armazenamento privado · até 50 MB por arquivo"
+        icon={<FolderOpen size={18} />}
+        maxWidth={680}
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setUploadOpen(false)}
+              disabled={uploading}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="library-upload-form"
+              className="btn btn-primary"
+              disabled={uploading || selectedFiles.length === 0}
+            >
+              {uploading ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />}
+              {uploading ? "Enviando..." : "Enviar arquivos"}
+            </button>
+          </>
+        }
+      >
+        <form id="library-upload-form" className="library-upload-form" onSubmit={handleUpload}>
+          <label className="library-dropzone" htmlFor="library-files">
+            <span className="library-drop-icon"><FolderOpen size={21} /></span>
+            <strong>
+              {selectedFiles.length > 0
+                ? selectedFiles.length + " arquivo" + (selectedFiles.length === 1 ? "" : "s") + " selecionado" + (selectedFiles.length === 1 ? "" : "s")
+                : "Selecione arquivos para guardar"}
+            </strong>
+            <span>Documentos, imagens, planilhas, códigos, áudios e outros formatos</span>
+            <input
+              ref={fileInputRef}
+              id="library-files"
+              type="file"
+              multiple
+              onChange={(event) => setSelectedFiles(Array.from(event.currentTarget.files ?? []))}
+              disabled={uploading}
+            />
+          </label>
 
-            <div className="library-upload-fields">
-              <label>
-                <span>Descrição (opcional)</span>
-                <textarea
-                  className="input library-textarea"
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  maxLength={2000}
-                  placeholder="Contexto, conteúdo ou observações sobre os arquivos..."
-                  rows={2}
-                />
-              </label>
-              <label>
-                <span>Tags (separadas por vírgula)</span>
-                <input
-                  className="input"
-                  value={tagsInput}
-                  onChange={(event) => setTagsInput(event.target.value)}
-                  placeholder="trabalho, estudos, referência..."
-                  maxLength={500}
-                />
-              </label>
-            </div>
-
-            <div className="library-upload-footer">
-              <span>Arquivos de texto e código têm o conteúdo indexado automaticamente.</span>
-              <button type="submit" className="btn btn-primary" disabled={uploading || selectedFiles.length === 0}>
-                {uploading ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />}
-                {uploading ? "Enviando..." : "Enviar arquivos"}
+          {selectedFiles.length > 0 ? (
+            <div className="library-selected-files">
+              {selectedFiles.slice(0, 4).map((file) => (
+                <span key={file.name + "-" + file.lastModified}>
+                  {file.name} <small>{formatBytes(file.size)}</small>
+                </span>
+              ))}
+              {selectedFiles.length > 4 ? <span>+{selectedFiles.length - 4} outros</span> : null}
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => {
+                  setSelectedFiles([]);
+                  if (fileInputRef.current) fileInputRef.current.value = "";
+                }}
+                aria-label="Limpar seleção"
+              >
+                <X size={13} />
               </button>
             </div>
-          </form>
-        </Panel>
-      )}
+          ) : null}
+
+          <div className="library-upload-fields">
+            <label>
+              <span>Descrição (opcional)</span>
+              <textarea
+                className="input library-textarea"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                maxLength={2000}
+                placeholder="Contexto, conteúdo ou observações sobre os arquivos..."
+                rows={2}
+              />
+            </label>
+            <label>
+              <span>Tags (separadas por vírgula)</span>
+              <input
+                className="input"
+                value={tagsInput}
+                onChange={(event) => setTagsInput(event.target.value)}
+                placeholder="trabalho, estudos, referência..."
+                maxLength={500}
+              />
+            </label>
+          </div>
+          <p className="library-upload-hint">
+            O conteúdo de formatos compatíveis é indexado para a busca global.
+          </p>
+        </form>
+      </Modal>
 
       {error ? (
         <div className="library-feedback error" role="alert">
