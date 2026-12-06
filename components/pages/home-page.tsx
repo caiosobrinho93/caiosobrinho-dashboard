@@ -465,41 +465,41 @@ export function HomePage() {
             }
             flush
           >
-            {totalTasks > 0 ? (
-              <div className="task-progress-line" aria-hidden="true">
-                <span style={{ width: `${taskProgress}%` }} />
-              </div>
-            ) : null}
-            {topTasks.length > 0 ? (
-              <div className="task-list">
-                {topTasks.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    onToggle={toggleTask}
-                    onEdit={(selected) =>
-                      setModal({ type: "task", task: selected })
-                    }
-                    showChevron
-                  />
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={<ListTodo size={17} />}
-                title="Nada pendente"
-                text="Sua lista está limpa. Aproveite ou capture a próxima ideia."
-                action={
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-secondary"
-                    onClick={() => setModal({ type: "task" })}
-                  >
-                    <Plus size={12} /> Nova tarefa
-                  </button>
-                }
-              />
-            )}
+          {totalTasks > 0 ? (
+            <div className="task-progress-line" aria-hidden="true">
+              <span style={{ width: `${taskProgress}%` }} />
+            </div>
+          ) : null}
+          {topTasks.length > 0 ? (
+            <div className="task-list">
+              {topTasks.map((task) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  onToggle={toggleTask}
+                  onEdit={(selected) =>
+                    setModal({ type: "task", task: selected })
+                  }
+                  showChevron
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<ListTodo size={17} />}
+              title="Nada pendente"
+              text="Sua lista está limpa. Aproveite ou capture a próxima ideia."
+              action={
+                <button
+                  type="button"
+                  className="btn btn-sm btn-secondary"
+                  onClick={() => setModal({ type: "task" })}
+                >
+                  <Plus size={12} /> Nova tarefa
+                </button>
+              }
+            />
+          )}
           </Panel>
         </div>
 
