@@ -1910,3 +1910,57 @@ select.input {
   .focus-card::after, .page-heading, .home-heading { animation: none; }
   .btn, .icon-btn, .activity-item, .dock-item, .chip, .quick-action, .library-icon-action, .task-check, .shop-check, .stat-card, .goal-card, .media-card, .note-card, .hub-card, .library-file-card, .focus-fill { transition: none; }
 }
+
+/* V2 module refinement — preserve semantic colors and individual content identity. */
+.finance-summary { gap: 20px; }
+.balance-label { font-family: var(--font-ui); font-size: 12px; letter-spacing: .06em; }
+.balance-value { font-size: clamp(29px, 3.2vw, 42px); overflow-wrap: anywhere; }
+.balance-value:not(.negative) { color: var(--text-strong); }
+.finance-kpis { gap: 10px; border: 0; background: transparent; overflow: visible; }
+.finance-kpi { min-width: 0; padding: 13px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-input); }
+.finance-kpi-label { font-size: 12px; }
+.finance-kpi-value { font-size: clamp(15px, 1.7vw, 20px); margin-top: 6px; overflow-wrap: anywhere; }
+.budget-top { font-size: 12px; }
+.progress-track, .progress-goal { height: 7px; background: var(--bg-active); }
+.progress-fill, .progress-goal span { transition: width 450ms cubic-bezier(.2,.8,.2,1); }
+.month-switcher { border-color: var(--border); border-radius: 10px; }
+.month-label { font-family: var(--font-ui); font-size: 12px; }
+.tx-row, .task-row, .music-row { transition: background-color 180ms ease; }
+.tx-row:hover, .task-row:hover, .music-row:hover { background: color-mix(in srgb, var(--accent) 4%, var(--bg-panel)); }
+.task-group-head { padding-block: 12px; font-size: 12px; }
+.task-group-count { color: var(--muted); }
+.task-check:hover, .shop-check:hover { border-color: var(--accent); }
+.quick-add:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.note-card { border-top-color: var(--note-color, var(--accent)); background: linear-gradient(165deg, color-mix(in srgb, var(--note-color, var(--accent)) 7%, var(--bg-panel)), var(--bg-panel) 65%); padding: 18px; }
+.note-card:hover { border-top-color: var(--note-color, var(--accent)); }
+.note-title { font-size: 15px; }
+.note-body { margin-top: 8px; }
+.note-pin.pinned { color: var(--note-color, var(--accent)); }
+.goal-card { border-top-color: var(--goal-color, var(--accent)); padding: 18px; gap: 14px; }
+.goal-card:hover { border-top-color: var(--goal-color, var(--accent)); }
+.goal-current { font-size: clamp(20px, 2vw, 27px); }
+.goal-percent { color: var(--goal-color, var(--accent)); }
+.goals-summary-item { padding: 16px; }
+.goals-summary-label { font: 600 11px var(--font-ui); white-space: normal; }
+.goals-summary-value { font-size: 23px; margin-top: 6px; }
+.tab { transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease; }
+.tab.active { color: var(--accent); border-top-color: var(--accent); background: var(--accent-soft); }
+.media-play { transition: transform 180ms ease, background-color 180ms ease; }
+.media-open-layer:hover .media-play { transform: scale(1.07); }
+.settings-layout, .settings-column, .settings-form { gap: 18px; }
+.accent-swatch { width: 42px; height: 42px; border-radius: 10px; transition: background-color 180ms ease, border-color 180ms ease; }
+.accent-swatch::after { width: 24px; height: 24px; border-radius: 7px; }
+.accent-swatch:hover { background: var(--bg-hover); border-color: var(--swatch); }
+.library-summary .shop-summary-item:first-child .shop-summary-value { color: var(--accent); }
+@media (max-width: 480px) {
+  .finance-kpi { padding: 10px; }
+  .goals-summary-item { padding: 11px 9px; }
+  .goals-summary-value { font-size: 19px; }
+  .library-page .page-actions { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill, .progress-goal span, .tx-row, .task-row, .music-row, .tab, .media-play, .accent-swatch { transition: none; }
+  .media-open-layer:hover .media-play { transform: none; }
+  .stat-card:hover, .goal-card:hover, .media-card:hover, .note-card:hover, .hub-card:hover, .library-file-card:hover,
+  .btn:active:not(:disabled), .quick-action:active, .icon-btn:active:not(:disabled), .dock-item:active, .chip:active, .task-check:active, .shop-check:active { transform: none; }
+}
