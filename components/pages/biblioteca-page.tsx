@@ -45,6 +45,7 @@ export function BibliotecaPage() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [busyFileId, setBusyFileId] = useState<string | null>(null);
   const [ocrFileId, setOcrFileId] = useState<string | null>(null);
   const [ocrProgress, setOcrProgress] = useState(0);
@@ -288,7 +289,10 @@ export function BibliotecaPage() {
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => setUploadOpen(true)}
+            onClick={() => {
+              setError("");
+              setUploadOpen(true);
+            }}
             disabled={!isAvailable || uploading}
           >
             <Plus size={14} /> Adicionar arquivos
@@ -358,14 +362,35 @@ export function BibliotecaPage() {
         }
       >
         <form id="library-upload-form" className="library-upload-form" onSubmit={handleUpload}>
-          <label className="library-dropzone" htmlFor="library-files">
+          <label
+            className={"library-dropzone" + (isDraggingFiles ? " is-dragging" : "")}
+            htmlFor="library-files"
+            onDragEnter={(event) => {
+              event.preventDefault();
+              if (!uploading) setIsDraggingFiles(true);
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              if (!uploading) event.dataTransfer.dropEffect = "copy";
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setIsDraggingFiles(false);
+              }
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setIsDraggingFiles(false);
+              if (!uploading) setSelectedFiles(Array.from(event.dataTransfer.files));
+            }}
+          >
             <span className="library-drop-icon"><FolderOpen size={21} /></span>
             <strong>
               {selectedFiles.length > 0
                 ? selectedFiles.length + " arquivo" + (selectedFiles.length === 1 ? "" : "s") + " selecionado" + (selectedFiles.length === 1 ? "" : "s")
                 : "Selecione arquivos para guardar"}
             </strong>
-            <span>Documentos, imagens, planilhas, códigos, áudios e outros formatos</span>
+            <span>Arraste os arquivos até aqui ou clique para selecionar · todos os formatos comuns</span>
             <input
               ref={fileInputRef}
               id="library-files"
@@ -421,6 +446,11 @@ export function BibliotecaPage() {
               />
             </label>
           </div>
+          {error ? (
+            <div className="library-feedback error" role="alert">
+              <AlertCircle size={14} /> {error}
+            </div>
+          ) : null}
           <p className="library-upload-hint">
             O conteúdo de formatos compatíveis é indexado para a busca global.
           </p>
