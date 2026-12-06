@@ -12,11 +12,29 @@ funcionando com o `localStorage`.
 - `components/auth-provider.tsx` mantém a sessão e as ações de autenticação.
 - `components/cloud/cloud-overlay.tsx` conduz o onboarding de importação/escolha de dados.
 - `supabase/schema.sql` cria as 7 tabelas, índices, triggers e políticas RLS.
+- `supabase/migrations/20261206193000_create_private_library.sql` adiciona a biblioteca de arquivos, o bucket privado `private-library` e políticas RLS por pasta/usuário.
+- `lib/library/client.ts` faz upload, download, exclusão, favoritos, listagem e busca full-text dos metadados/texto indexado.
+- Arquivos binários ficam no Supabase Storage privado; o banco guarda apenas metadados, tags, descrição e texto pesquisável.
+
 - O schema foi aplicado no projeto Supabase usado no desenvolvimento. O acesso anônimo às tabelas
   retorna `401`, como esperado com RLS.
 
 As telas continuam consumindo apenas `useStore()` e `useAuth()`. Elas não importam o Supabase
 diretamente.
+
+
+## Biblioteca privada de arquivos
+
+- A tabela `public.library_files` guarda metadados e o índice full-text.
+- O bucket `private-library` é privado; cada objeto usa o caminho `<user_id>/<file_id>/<nome>`.
+- As policies de Storage verificam o primeiro diretório contra `auth.uid()`; a tabela também exige `user_id = auth.uid()`.
+- O limite do app/bucket é 50 MB por arquivo. A chave de serviço nunca deve ser usada no navegador.
+- Arquivos de texto e código com até 2 MB têm o conteúdo lido no navegador e indexado (até 500 mil caracteres por arquivo). PDF, Office, imagens, áudio, vídeo e formatos binários ficam disponíveis para download e pesquisa por nome, descrição e tags; extração de conteúdo/OCR desses formatos requer um estágio adicional.
+- Uploads exigem sessão autenticada e conexão. Os arquivos não são gravados em `localStorage`.
+
+## Busca global
+
+A paleta de comandos pesquisa páginas e comandos, além dos registros locais de tarefas, compras, finanças, metas, notas e mídia. Para arquivos, consulta o índice full-text do Postgres e mantém a autorização por RLS. A biblioteca oferece filtros por categoria e busca local sobre nome, descrição, tags e texto indexado.
 
 ## Arquitetura
 
