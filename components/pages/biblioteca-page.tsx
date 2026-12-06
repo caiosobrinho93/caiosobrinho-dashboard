@@ -3,7 +3,7 @@
 import {
   AlertCircle, Download, File, FileArchive, FileCode2, FileImage,
   FileSpreadsheet, FileText, FolderOpen, LoaderCircle, Plus, Search,
-  ShieldCheck, Star, Trash2, X,
+  ShieldCheck, Star, ScanText, Trash2, X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth-provider";
@@ -14,7 +14,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { useStore } from "@/lib/store";
 import { formatBytes, formatRelativeTime } from "@/lib/utils";
 import {
-  deleteLibraryFile, downloadLibraryFile, listLibraryFiles,
+  deleteLibraryFile, downloadLibraryFile, indexLibraryImage, listLibraryFiles,
   toggleLibraryFavorite, uploadLibraryFile,
   type LibraryCategory, type LibraryFile,
 } from "@/lib/library/client";
@@ -44,6 +44,7 @@ export function BibliotecaPage() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [busyFileId, setBusyFileId] = useState<string | null>(null);
+  const [ocrProgress, setOcrProgress] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
@@ -165,6 +166,31 @@ export function BibliotecaPage() {
       setError(cause instanceof Error ? cause.message : "Não foi possível atualizar o favorito.");
     } finally {
       setBusyFileId(null);
+    }
+  }
+
+  async function handleOcr(file: LibraryFile) {
+    if (!supabase || !user) return;
+    setBusyFileId(file.id);
+    setOcrProgress(0);
+    setError("");
+    setMessage("");
+    try {
+      const extractedText = await indexLibraryImage(
+        supabase,
+        file,
+        user.id,
+        (progress) => setOcrProgress(Math.round(progress * 100)),
+      );
+      setFiles((current) => current.map((item) =>
+        item.id === file.id ? { ...item, extractedText } : item,
+      ));
+      setMessage("Texto reconhecido e adicionado ao índice de busca.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível reconhecer o texto da imagem.");
+    } finally {
+      setBusyFileId(null);
+      setOcrProgress(0);
     }
   }
 
@@ -405,6 +431,18 @@ export function BibliotecaPage() {
                   {busyFileId === file.id ? <LoaderCircle size={12} className="spin" /> : <Download size={12} />}
                   Baixar
                 </button>
+                {file.category === "Imagem" ? (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-secondary"
+                    onClick={() => void handleOcr(file)}
+                    disabled={busyFileId === file.id}
+                    title="Reconhecer texto na imagem localmente"
+                  >
+                    {busyFileId === file.id ? <LoaderCircle size={12} className="spin" /> : <ScanText size={12} />}
+                    {busyFileId === file.id ? "OCR " + ocrProgress + "%" : file.extractedText ? "Refazer OCR" : "OCR"}
+                  </button>
+                ) : null}
                 {confirmDeleteId === file.id ? (
                   <>
                     <button type="button" className="btn btn-sm btn-danger" onClick={() => void handleDelete(file)} disabled={busyFileId === file.id}>
