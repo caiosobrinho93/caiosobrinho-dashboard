@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  AlertCircle, Download, File, FileArchive, FileCode2, FileImage,
+  AlertCircle, Download, File as FileGlyph, FileArchive, FileCode2, FileImage,
   FileSpreadsheet, FileText, FolderOpen, Link2, LoaderCircle, Plus, Search,
   ShieldCheck, Star, ScanText, Trash2, X,
 } from "lucide-react";
@@ -50,7 +50,7 @@ function FileIcon({ category }: { category: LibraryCategory }) {
     case "Compactado": return <FileArchive {...common} />;
     case "Documento":
     case "Apresentação": return <FileText {...common} />;
-    default: return <File {...common} />;
+    default: return <FileGlyph {...common} />;
   }
 }
 
