@@ -315,7 +315,7 @@ export function ConfiguracoesPage() {
       <div className="settings-layout">
         <div className="settings-column">
           <Panel title="Preferências" subtitle="perfil local" dotColor="var(--accent)">
-            <div className="panel-body">
+
               <form className="settings-form" onSubmit={handleSave} noValidate>
                 <div className="settings-row">
                   <label className="label" htmlFor="settings-name">
@@ -391,14 +391,10 @@ export function ConfiguracoesPage() {
                   </span>
                 </div>
               </form>
-            </div>
           </Panel>
 
-          <Panel title="Dados e backup" subtitle="json local + nuvem" dotColor="var(--blue)">
-            <div
-              className="panel-body"
-              style={{ display: "flex", flexDirection: "column", gap: 11 }}
-            >
+          <Panel bodyStyle={{ display: "flex", flexDirection: "column", gap: 11 }} title="Dados e backup" subtitle="json local + nuvem" dotColor="var(--blue)">
+
               <p className="settings-hint">
                 Exporte um arquivo JSON antes de trocar de navegador, limpar o cache ou testar
                 mudanças grandes. A importação substitui todos os dados atuais
@@ -452,12 +448,12 @@ export function ConfiguracoesPage() {
                   {user ? "localStorage + Supabase" : `localStorage · v${data.version}`}
                 </span>
               </div>
-            </div>
           </Panel>
         </div>
 
         <div className="settings-column">
           <Panel
+            bodyStyle={{ display: "flex", flexDirection: "column", gap: 11 }}
             title="Conta e sincronização"
             subtitle={user ? "conta conectada" : "a nuvem é opcional"}
             dotColor="var(--purple)"
@@ -468,10 +464,7 @@ export function ConfiguracoesPage() {
               </span>
             }
           >
-            <div
-              className="panel-body"
-              style={{ display: "flex", flexDirection: "column", gap: 11 }}
-            >
+
               {!cloudConfigured ? (
                 <>
                   <div className="account-status is-warning">
@@ -664,14 +657,10 @@ export function ConfiguracoesPage() {
                   </p>
                 </>
               )}
-            </div>
           </Panel>
 
-          <Panel title="Zona de risco" className="danger-zone">
-            <div
-              className="panel-body"
-              style={{ display: "flex", flexDirection: "column", gap: 11 }}
-            >
+          <Panel bodyStyle={{ display: "flex", flexDirection: "column", gap: 11 }} title="Zona de risco" className="danger-zone">
+
               <p className="settings-hint">
                 Recarregar a demonstração ou apagar tudo substitui os dados atuais
                 {user ? " neste dispositivo e na nuvem." : " deste navegador."} Exporte um backup
@@ -695,7 +684,6 @@ export function ConfiguracoesPage() {
                   Apagar todos os dados
                 </button>
               </div>
-            </div>
           </Panel>
         </div>
       </div>
