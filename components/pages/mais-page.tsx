@@ -10,6 +10,7 @@ import {
   Settings,
   ShieldCheck,
   StickyNote,
+  FolderOpen,
   Target,
   UserRound,
   Video,
@@ -112,6 +113,23 @@ export function MaisPage() {
           <span className="hub-card-meta">
             {videos} vídeo{videos === 1 ? "" : "s"} · {musics} música
             {musics === 1 ? "" : "s"} salvos
+          </span>
+        </Link>
+
+        <Link
+          href="/biblioteca"
+          className="hub-card"
+          style={{ "--hub-color": "var(--blue)" } as React.CSSProperties}
+        >
+          <span className="hub-icon">
+            <FolderOpen size={15} />
+          </span>
+          <span className="hub-card-title">
+            Biblioteca
+            <ArrowUpRight size={12} className="hub-arrow" />
+          </span>
+          <span className="hub-card-meta">
+            Arquivos privados, documentos e referências
           </span>
         </Link>
 
