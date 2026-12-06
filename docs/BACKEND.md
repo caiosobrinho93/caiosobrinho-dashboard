@@ -31,8 +31,19 @@ diretamente.
 - O bucket `private-library` é privado; cada objeto usa o caminho `<user_id>/<file_id>/<nome>`.
 - As policies de Storage verificam o primeiro diretório contra `auth.uid()`; a tabela também exige `user_id = auth.uid()`.
 - O limite do app/bucket é 50 MB por arquivo. A chave de serviço nunca deve ser usada no navegador.
-- Arquivos de texto e código com até 2 MB têm o conteúdo lido no navegador e indexado (até 500 mil caracteres por arquivo). PDF, Office, imagens, áudio, vídeo e formatos binários ficam disponíveis para download e pesquisa por nome, descrição e tags; extração de conteúdo/OCR desses formatos requer um estágio adicional.
+- A indexação é feita no navegador para arquivos de até 20 MB, limitada a 500 mil caracteres por arquivo e a 16 MB de conteúdo descompactado por documento Office.
+- Formatos com texto indexado automaticamente: TXT/MD/CSV/JSON/código, HTML, RTF, PDF com camada de texto, DOCX, PPTX, XLSX/XLSM, ODT e ODS. Arquivos Office antigos em formato binário (.doc/.xls/.ppt) e XLSB ainda não têm extração.
+- PDF.js é carregado sob demanda da CDN jsDelivr (versão fixada); o arquivo PDF é processado localmente e não é enviado à CDN. PDFs digitalizados sem camada de texto continuam pesquisáveis por metadados.
+- Imagens podem receber OCR manual com Tesseract.js (português + inglês). Worker, WASM e modelos de idioma são baixados sob demanda; a imagem permanece no navegador e não é enviada ao serviço de OCR. A primeira execução exige conexão e consome alguns MB de download.
+- Áudio e vídeo são armazenados e pesquisáveis por nome, descrição e tags; transcrição automática ainda não faz parte desta etapa.
 - Uploads exigem sessão autenticada e conexão. Os arquivos não são gravados em `localStorage`.
+
+### Atualização entre dispositivos
+
+- As sete tabelas do dashboard e `library_files` foram adicionadas à publicação `supabase_realtime`.
+- O cliente assina alterações de registros do próprio usuário e atualiza o snapshot remoto quando não há mutações locais pendentes.
+- A fila local continua sendo persistida no navegador para operar offline.
+- Edição simultânea da mesma linha em dois dispositivos ainda segue a última mutação sincronizada; a fila não implementa resolução por versão/CRDT. Evite editar o mesmo registro offline em dois dispositivos ao mesmo tempo.
 
 ## Busca global
 
