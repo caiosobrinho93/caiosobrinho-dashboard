@@ -89,3 +89,7 @@ test('library safely ignores unsupported legacy binary office files',async()=>{
 });
 
 test('financial status preserves existing transactions and pending accounts',()=>{const row={id:'legacy',description:'Conta',amount:200,type:'receita',category:'Outros',date:'2026-12-31'};const result=normalizeDashboardData({transactions:[row,{...row,id:'pending',done:false}]});assert.equal(result.transactions[0].done,true);assert.equal(result.transactions[1].done,false);assert.ok(transactionsToCsv(result.transactions).includes('Pendente'));assert.ok(transactionsToCsv(result.transactions).includes('Concluído'));});
+
+const {createEmptyData,withoutGuestDemo}=require('../lib/seed.ts');
+test('new dashboard starts empty and has no demo budget',()=>{const d=createEmptyData();for(const key of ['tasks','shopping','transactions','media','goals','notes'])assert.deepEqual(d[key],[]);assert.equal(d.settings.monthlyBudget,0);assert.equal(d.settings.demoBannerDismissed,true);});
+test('legacy demo records are filtered only from guest storage without removing real local records',()=>{const d=normalizeDashboardData({tasks:[{id:'seed-task-1',title:'example'},{id:'real-task',title:'real'}],settings:{name:'Personal',monthlyBudget:200}});const clean=withoutGuestDemo(d);assert.equal(clean.tasks.length,1);assert.equal(clean.tasks[0].title,'real');assert.equal(clean.settings.monthlyBudget,200);assert.equal(d.tasks.length,2);});

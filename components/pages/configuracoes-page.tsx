@@ -11,7 +11,6 @@ import {
   LogIn,
   LogOut,
   RefreshCw,
-  RotateCcw,
   Save,
   ShieldCheck,
   Trash2,
@@ -42,7 +41,7 @@ import {
 } from "@/lib/utils";
 
 type Feedback = { tone: "success" | "error"; message: string };
-type Confirmation = "demo" | "clear" | null;
+type Confirmation = "clear" | null;
 
 function formatSyncTime(value: string | null): string {
   if (!value) return "Ainda não sincronizado";
@@ -69,7 +68,6 @@ export function ConfiguracoesPage() {
     lastSyncedAt,
     updateSettings,
     importData,
-    loadDemo,
     clearAll,
     syncNow,
     importGuestDataToCloud,
@@ -668,19 +666,11 @@ export function ConfiguracoesPage() {
             className="danger-zone"
           >
             <p className="settings-hint">
-              Recarregar a demonstração ou apagar tudo substitui os dados atuais
+              Apagar os registros remove os dados atuais
               {user ? " neste dispositivo e na nuvem." : " deste navegador."} Exporte um backup
               antes se quiser guardar o que existe agora.
             </p>
             <div className="data-actions">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setConfirmation("demo")}
-              >
-                <RotateCcw size={13} />
-                Restaurar demonstração
-              </button>
               <button
                 type="button"
                 className="btn btn-danger"
@@ -712,26 +702,6 @@ export function ConfiguracoesPage() {
           notify(user ? "Backup importado. A alteração será sincronizada com sua conta." : "Backup importado neste dispositivo.");
         }}
       />
-      <ConfirmDialog
-        open={confirmation === "demo"}
-        onClose={() => setConfirmation(null)}
-        onConfirm={() => {
-          loadDemo();
-          notify(
-            user
-              ? "Demonstração restaurada neste dispositivo. A sincronização foi agendada."
-              : "Dados de demonstração restaurados.",
-          );
-        }}
-        title="Restaurar demonstração?"
-        description={
-          user
-            ? "As tarefas, compras, finanças, mídia, metas e notas atuais serão substituídas pelos dados de exemplo neste dispositivo e na nuvem. Seu nome, orçamento e cor de destaque são mantidos."
-            : "As tarefas, compras, finanças, mídia, metas e notas atuais serão substituídas pelos dados de exemplo. Seu nome, orçamento e cor de destaque são mantidos."
-        }
-        confirmLabel="Restaurar demo"
-      />
-
       <ConfirmDialog
         open={confirmation === "clear"}
         onClose={() => setConfirmation(null)}

@@ -4,7 +4,6 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
-  Info,
   ListTodo,
   Plus,
   Receipt,
@@ -24,7 +23,6 @@ import { MediaFormModal } from "@/components/media/media-form";
 import { ShoppingFormModal } from "@/components/shopping/shopping-form";
 import { TaskFormModal } from "@/components/tasks/task-form";
 import { TaskRow } from "@/components/tasks/task-row";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
 import { useStore } from "@/lib/store";
@@ -60,8 +58,6 @@ export function HomePage() {
     data,
     toggleTask,
     toggleShoppingItem,
-    dismissDemoBanner,
-    clearAll,
   } = useStore();
   const [modal, setModal] = useState<HomeModal>(null);
   const [showFocusVideo, setShowFocusVideo] = useState(false);
@@ -76,7 +72,6 @@ export function HomePage() {
       document.removeEventListener("visibilitychange", update);
     };
   }, []);
-  const [confirmClear, setConfirmClear] = useState(false);
   const firstName = data.settings.name.trim().split(/\s+/)[0] || "por aí";
   const greeting = getGreeting();
   const now = new Date();
@@ -254,39 +249,6 @@ export function HomePage() {
           <i />
         </div>
       </section>
-
-      {!data.settings.demoBannerDismissed ? (
-        <div className="demo-banner">
-          <Info size={15} />
-          <div className="demo-banner-content">
-            <p>
-              <strong>Modo demonstração.</strong> Estes dados são exemplos para
-              você explorar o dashboard. Tudo que você criar fica salvo neste
-              navegador.
-            </p>
-            <div className="demo-banner-actions">
-              <button
-                type="button"
-                className="link-btn"
-                onClick={() => setConfirmClear(true)}
-              >
-                Começar do zero
-              </button>
-              <span className="muted" style={{ fontSize: 10 }}>
-                ·
-              </span>
-              <button
-                type="button"
-                className="link-btn"
-                style={{ color: "var(--muted)", fontWeight: 400 }}
-                onClick={dismissDemoBanner}
-              >
-                Dispensar
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
 
       <div className="quick-actions" aria-label="Ações rápidas">
         <button
@@ -693,17 +655,6 @@ export function HomePage() {
       />
       <MediaFormModal open={modal?.type === "media"} onClose={closeModal} />
 
-      <ConfirmDialog
-        open={confirmClear}
-        onClose={() => setConfirmClear(false)}
-        onConfirm={() => {
-          clearAll();
-          closeModal();
-        }}
-        title="Começar do zero?"
-        description="Isso remove as tarefas, compras, finanças, metas, notas e links de exemplo. Seu nome, orçamento e cor de destaque são mantidos."
-        confirmLabel="Limpar dados"
-      />
     </div>
   );
 }

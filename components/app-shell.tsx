@@ -315,7 +315,7 @@ function StatusBar() {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { data, hydrated, syncNow, cloudConfigured } = useStore();
+  const { data, hydrated, syncNow, cloudConfigured, cloudPhase } = useStore();
   const { user, loading: authLoading } = useAuth();
   const normalizedPath = stripBasePath(pathname).replace(/\/+$/, "") || "/";
   const isAuthRoute = AUTH_PATHS.includes(normalizedPath);
@@ -413,6 +413,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (isAuthRoute) {
     return <div className="auth-app">{children}</div>;
+  }
+
+  if (cloudConfigured && user && cloudPhase !== "ready") {
+    return <><BootScreen /><CloudOverlay /></>;
   }
 
   return (

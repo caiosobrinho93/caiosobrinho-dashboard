@@ -32,7 +32,7 @@ import {
   writeGuestData,
 } from "@/lib/cloud/storage";
 import { normalizeDashboardData } from "@/lib/normalize";
-import { createEmptyData, createSeedData } from "@/lib/seed";
+import { createEmptyData, withoutGuestDemo } from "@/lib/seed";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import {
   applyMutation,
@@ -112,9 +112,7 @@ type StoreValue = {
   toggleNotePinned: (id: string) => void;
   deleteNote: (id: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
-  dismissDemoBanner: () => void;
   clearAll: () => void;
-  loadDemo: () => void;
   importData: (payload: unknown) => boolean;
   syncNow: () => Promise<CloudActionResult>;
   retryCloud: () => void;
@@ -181,11 +179,7 @@ function diffSeeds(previous: DashboardData, next: DashboardData): MutationSeed[]
 }
 
 function fallbackGuestData(): DashboardData {
-  return (
-    normalizeDashboardData(createSeedData()) ??
-    normalizeDashboardData(createEmptyData()) ??
-    createEmptyData()
-  );
+  return createEmptyData();
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -469,7 +463,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const raw = window.localStorage.getItem(GUEST_STORAGE_KEY);
       next = raw
-        ? normalizeDashboardData(JSON.parse(raw)) ?? fallbackGuestData()
+        ? withoutGuestDemo(normalizeDashboardData(JSON.parse(raw)) ?? fallbackGuestData())
         : fallbackGuestData();
     } catch {
       next = fallbackGuestData();
@@ -643,7 +637,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       activeUserIdRef.current = null;
       queueActiveRef.current = false;
       queueRef.current = [];
-      const guest = readGuestData() ?? guestDataRef.current ?? fallbackGuestData();
+      const guest = withoutGuestDemo(readGuestData() ?? guestDataRef.current ?? fallbackGuestData());
       guestDataRef.current = guest;
       dataRef.current = guest;
       setData(guest);
@@ -704,32 +698,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         if (!meta) {
+          if (queueRef.current.length > 0) {
+            queueActiveRef.current = true;
+            const flushed = await flushQueue();
+            if (runIdRef.current !== runId) return;
+            if (!flushed.ok) throw Error(flushed.message);
+          }
           const remote = await fetchRemoteDashboard(client, userId, fallbackNameRef.current);
           if (runIdRef.current !== runId) return;
 
-          const local = guestDataRef.current ?? fallbackGuestData();
-          const remoteHasContent = hasDashboardContent(remote);
-          const localHasContent = hasDashboardContent(local);
-
-          if (remoteHasContent && localHasContent) {
-            setStorageKey(null);
-            queueActiveRef.current = false;
-            applyChoiceState({ kind: "both", local, remote });
-            setCloudPhase("choice");
-            setSyncState("connecting");
-            return;
-          }
-
-          if (!remoteHasContent && localHasContent) {
-            setStorageKey(null);
-            queueActiveRef.current = false;
-            applyChoiceState({ kind: "empty-local", local, remote });
-            setCloudPhase("choice");
-            setSyncState("connecting");
-            return;
-          }
-
-          if (!remoteHasContent) {
+          if (!hasDashboardContent(remote)) {
             await saveRemoteSettings(client, userId, remote.settings);
             if (runIdRef.current !== runId) return;
           }
@@ -864,7 +842,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { ok: false, message: "Você está offline. Conecte-se para importar os dados locais." };
     }
 
-    const guest = readGuestData();
+    const storedGuest = readGuestData();
+    const guest = storedGuest ? withoutGuestDemo(storedGuest) : null;
     if (!guest || countRecords(guest) === 0) {
       return { ok: false, message: "Não há registros locais para importar." };
     }
@@ -1250,14 +1229,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }),
           (_previous, next) => settingsSeed(next),
         ),
-      dismissDemoBanner: () =>
-        commit(
-          (current) => ({
-            ...current,
-            settings: { ...current.settings, demoBannerDismissed: true },
-          }),
-          (_previous, next) => settingsSeed(next),
-        ),
       clearAll: () =>
         commit(
           (current) =>
@@ -1267,18 +1238,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             }),
           (previous, next) => diffSeeds(previous, next),
         ),
-      loadDemo: () => {
-        const next =
-          normalizeDashboardData(
-            createSeedData({
-              name: dataRef.current.settings.name,
-              monthlyBudget: dataRef.current.settings.monthlyBudget,
-              accent: dataRef.current.settings.accent,
-              demoBannerDismissed: true,
-            }),
-          ) ?? createEmptyData();
-        replaceDataWithSync(next);
-      },
       importData: (payload) => {
         const normalized = normalizeDashboardData(payload, { requireArrays: true });
         if (!normalized) return false;
