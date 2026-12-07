@@ -128,9 +128,8 @@ export function NotasPage() {
           </p>
         </div>
         <div className="page-actions">
-          <button type="button" className="btn btn-primary" onClick={openNew}>
-            <Plus size={14} />
-            Nova nota
+          <button type="button" className="btn btn-primary compact-add" onClick={openNew} aria-label="Nova nota" title="Nova nota">
+            <Plus size={20} aria-hidden="true" /> <span className="add-label">Nova nota</span>
           </button>
         </div>
       </div>

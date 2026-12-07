@@ -45,12 +45,13 @@ export type Transaction = {
   type: TransactionType;
   category: string;
   date: string;
+  done: boolean;
   createdAt: string;
 };
 
 export type TransactionDraft = Pick<
   Transaction,
-  "description" | "amount" | "type" | "category" | "date"
+  "description" | "amount" | "type" | "category" | "date" | "done"
 >;
 
 export type MediaKind = "video" | "musica";

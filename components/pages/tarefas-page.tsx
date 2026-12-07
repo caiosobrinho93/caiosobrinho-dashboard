@@ -131,9 +131,8 @@ export function TarefasPage() {
           </p>
         </div>
         <div className="page-actions">
-          <button type="button" className="btn btn-primary" onClick={openNewTask}>
-            <Plus size={14} />
-            Nova tarefa
+          <button type="button" className="btn btn-primary compact-add" onClick={openNewTask} aria-label="Nova tarefa" title="Nova tarefa">
+            <Plus size={20} aria-hidden="true" /> <span className="add-label">Nova tarefa</span>
           </button>
         </div>
       </div>
@@ -201,6 +200,7 @@ export function TarefasPage() {
         title={filterOptions.find((option) => option.key === filter)?.label ?? "Tarefas"}
         subtitle={`${visibleTasks.length} ${visibleTasks.length === 1 ? "tarefa" : "tarefas"}`}
         dotColor="var(--yellow)"
+        flush
       >
         {groups.length > 0 ? (
           <div>

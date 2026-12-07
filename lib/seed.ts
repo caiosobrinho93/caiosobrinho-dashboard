@@ -398,7 +398,7 @@ export function createSeedData(settings: Partial<Settings> = {}): DashboardData 
         createdAt: hoursAgo(26),
       },
     ],
-    transactions: [...currentTransactions, ...pastTransactions],
+    transactions: [...currentTransactions, ...pastTransactions].map((item) => ({ ...item, done: true })),
     media: [
       {
         id: "seed-media-1",

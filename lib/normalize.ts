@@ -96,6 +96,7 @@ function normalizeTransaction(raw: unknown): Transaction | null {
     type,
     category: text(raw.category, "Outros"),
     date: dateString(raw.date, toISODate(new Date())),
+    done: raw.done !== false,
     createdAt: timestamp(raw.createdAt, new Date().toISOString()),
   };
 }

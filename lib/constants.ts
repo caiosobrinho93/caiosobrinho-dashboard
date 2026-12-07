@@ -7,7 +7,7 @@ import type {
 } from "./types";
 
 export const ACCENTS: { key: AccentKey; label: string; color: string }[] = [
-  { key: "azul", label: "Azul VS Code", color: "#3794ff" },
+  { key: "azul", label: "Neon ciano", color: "#22d3ee" },
   { key: "teal", label: "Verde-água", color: "#4ec9b0" },
   { key: "roxo", label: "Roxo", color: "#c586c0" },
   { key: "laranja", label: "Laranja", color: "#ce9178" },

@@ -89,6 +89,7 @@ export type TransactionRow = {
   type: string;
   category: string;
   date: string;
+  done: boolean;
   created_at: string;
   updated_at?: string;
 };
@@ -270,6 +271,7 @@ export function toTransactionRow(transaction: Transaction, userId: string): Tran
     type: transaction.type,
     category: transaction.category,
     date: transaction.date,
+    done: transaction.done !== false,
     created_at: transaction.createdAt,
   };
 }
@@ -282,6 +284,7 @@ export function fromTransactionRow(row: TransactionRow): Transaction {
     type: oneOf<TransactionType>(row.type, ["receita", "despesa"], "despesa"),
     category: asString(row.category, "Outros"),
     date: asDate(row.date) ?? new Date().toISOString().slice(0, 10),
+    done: row.done !== false,
     createdAt: asTimestamp(row.created_at),
   };
 }

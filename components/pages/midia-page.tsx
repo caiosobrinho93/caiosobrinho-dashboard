@@ -256,9 +256,8 @@ export function MidiaPage() {
           </p>
         </div>
         <div className="page-actions">
-          <button type="button" className="btn btn-primary" onClick={openNew}>
-            <Plus size={14} />
-            Salvar link
+          <button type="button" className="btn btn-primary compact-add" onClick={openNew} aria-label="Salvar link" title="Salvar link">
+            <Plus size={20} aria-hidden="true" /> <span className="add-label">Salvar link</span>
           </button>
         </div>
       </div>
@@ -391,21 +390,19 @@ export function MidiaPage() {
           </Panel>
         )
       ) : filtered.length > 0 ? (
-        <Panel title="Músicas e playlists" subtitle={`${filtered.length} links`} dotColor="var(--purple)">
-          <div className="panel-body flush">
-            <div className="media-list">
-              {filtered.map((item) => (
-                <MusicRow
-                  key={item.id}
-                  item={item}
-                  onEdit={() => {
-                    setEditing(item);
-                    setFormOpen(true);
-                  }}
-                  onToggleFavorite={() => toggleMediaFavorite(item.id)}
-                />
-              ))}
-            </div>
+        <Panel title="Músicas e playlists" subtitle={`${filtered.length} links`} dotColor="var(--purple)" flush>
+          <div className="media-list">
+            {filtered.map((item) => (
+              <MusicRow
+                key={item.id}
+                item={item}
+                onEdit={() => {
+                  setEditing(item);
+                  setFormOpen(true);
+                }}
+                onToggleFavorite={() => toggleMediaFavorite(item.id)}
+              />
+            ))}
           </div>
         </Panel>
       ) : (

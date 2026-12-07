@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { PageTransition } from "@/components/page-transition";
-import { AuthPage } from "@/components/pages/auth-page";
+import { PrivateAccessPage } from "@/components/pages/private-access-page";
 
 export const metadata: Metadata = {
-  title: "Criar conta",
-  description: "Crie uma conta para sincronizar o dashboard pessoal entre dispositivos.",
+  title: "Acesso privado",
+  description: "O cadastro deste dashboard é restrito à conta autorizada.",
 };
 
 export default function Page() {
   return (
     <PageTransition>
-      <AuthPage mode="signup" />
+      <PrivateAccessPage />
     </PageTransition>
   );
 }

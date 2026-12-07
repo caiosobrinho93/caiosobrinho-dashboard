@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 type PanelProps = {
   title: string;
@@ -8,6 +8,9 @@ type PanelProps = {
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
+  bodyClassName?: string;
+  bodyStyle?: CSSProperties;
+  flush?: boolean;
 };
 
 export function Panel({
@@ -18,7 +21,16 @@ export function Panel({
   children,
   footer,
   className,
+  bodyClassName,
+  bodyStyle,
+  flush = false,
 }: PanelProps) {
+  const bodyClasses = [
+    "panel-body",
+    flush ? "flush" : "",
+    bodyClassName ?? "",
+  ].filter(Boolean).join(" ");
+
   return (
     <section className={`panel${className ? ` ${className}` : ""}`}>
       <div className="panel-header">
@@ -29,7 +41,9 @@ export function Panel({
         </div>
         {action}
       </div>
-      {children}
+      <div className={bodyClasses} style={bodyStyle}>
+        {children}
+      </div>
       {footer ? <div className="panel-footer">{footer}</div> : null}
     </section>
   );

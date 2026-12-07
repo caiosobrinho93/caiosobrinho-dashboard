@@ -60,3 +60,32 @@ test('cloud pagination fails on a stuck cursor instead of looping forever',async
  const client=paginatedClient([{id:'1'},{id:'2'}],Infinity,true);
  await assert.rejects(fetchUserRows(client,'notes','owner'),/não avançou/);
 });
+
+const {categoryForFile}=require('../lib/library/client.ts');
+test('library classifies documents, images, code and common file types',()=>{
+ assert.equal(categoryForFile({name:'proposta.pdf',type:'application/pdf'}),'Documento');
+ assert.equal(categoryForFile({name:'foto.jpg',type:'image/jpeg'}),'Imagem');
+ assert.equal(categoryForFile({name:'main.tsx',type:'text/plain'}),'Código');
+ assert.equal(categoryForFile({name:'dados.xlsx',type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'Planilha');
+ assert.equal(categoryForFile({name:'slides.pptx',type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}),'Apresentação');
+ assert.equal(categoryForFile({name:'backup.zip',type:'application/zip'}),'Compactado');
+ assert.equal(categoryForFile({name:'clip.mp4',type:'video/mp4'}),'Áudio e vídeo');
+ assert.equal(categoryForFile({name:'arquivo.bin',type:'application/octet-stream'}),'Outros');
+});
+
+const {extractSearchableFileText}=require('../lib/library/extraction.ts');
+const {File: NodeFile}=require('node:buffer');
+test('library indexes text, HTML and RTF without uploading file content elsewhere',async()=>{
+ const text=await extractSearchableFileText(new NodeFile(['Título\nConteúdo privado'], 'nota.txt', {type:'text/plain'}));
+ assert.match(text,/Conteúdo privado/);
+ const html=await extractSearchableFileText(new NodeFile(['<html><head><title>Projeto</title></head><body><script>secret()</script><h1>State</h1><p>Marcenaria</p></body></html>'],'pagina.html',{type:'text/html'}));
+ assert.match(html,/Marcenaria/);assert.doesNotMatch(html,/secret/);
+ const rtf=await extractSearchableFileText(new NodeFile(['{\\rtf1\\ansi Texto \\b importante\\b0\\par Segunda linha}'],'nota.rtf',{type:'application/rtf'}));
+ assert.match(rtf,/Texto/);assert.match(rtf,/Segunda linha/);
+});
+test('library safely ignores unsupported legacy binary office files',async()=>{
+ const text=await extractSearchableFileText(new NodeFile([new Uint8Array([0xD0,0xCF,0x11,0xE0])],'legado.doc',{type:'application/msword'}));
+ assert.equal(text,'');
+});
+
+test('financial status preserves existing transactions and pending accounts',()=>{const row={id:'legacy',description:'Conta',amount:200,type:'receita',category:'Outros',date:'2026-12-31'};const result=normalizeDashboardData({transactions:[row,{...row,id:'pending',done:false}]});assert.equal(result.transactions[0].done,true);assert.equal(result.transactions[1].done,false);assert.ok(transactionsToCsv(result.transactions).includes('Pendente'));assert.ok(transactionsToCsv(result.transactions).includes('Concluído'));});

@@ -28,6 +28,7 @@ export function TransactionFormModal({
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("Alimentação");
   const [date, setDate] = useState(todayISO());
+  const [done, setDone] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -45,6 +46,7 @@ export function TransactionFormModal({
     setAmount(transaction ? formatAmountInput(transaction.amount) : "");
     setCategory(nextCategory);
     setDate(transaction?.date ?? todayISO());
+    setDone(transaction ? transaction.done !== false : false);
     setError("");
     setConfirmDelete(false);
   }, [open, transaction, defaultType]);
@@ -82,6 +84,7 @@ export function TransactionFormModal({
       type,
       category,
       date: date || todayISO(),
+      done,
     };
 
     if (transaction) {
@@ -109,7 +112,7 @@ export function TransactionFormModal({
       open={open}
       onClose={onClose}
       title={transaction ? "Editar movimentação" : "Nova movimentação"}
-      subtitle="Receitas entram, despesas saem. O saldo é recalculado na hora."
+      subtitle="Pendências só entram no saldo após a conclusão."
       footer={
         <>
           {transaction ? (
@@ -220,7 +223,7 @@ export function TransactionFormModal({
           </div>
           <div className="field">
             <label className="label" htmlFor="tx-date">
-              Data
+              {done ? "Data" : "Vencimento"}
             </label>
             <div className="input-affix">
               <CalendarDays className="affix" size={13} />
@@ -234,6 +237,7 @@ export function TransactionFormModal({
             </div>
           </div>
         </div>
+        <label className="transaction-completion"><input type="checkbox" checked={done} onChange={(event) => setDone(event.target.checked)} /><span><strong>Concluído</strong><small>{type === "receita" ? "Valor já recebido" : "Conta já paga"}</small></span></label>
       </form>
     </Modal>
   );

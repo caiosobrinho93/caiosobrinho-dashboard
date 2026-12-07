@@ -4,6 +4,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ChartPie,
+  Check,
   Download,
   ChevronLeft,
   ChevronRight,
@@ -36,6 +37,7 @@ import {
   percent,
   sortTransactions,
   sum,
+  todayISO,
 } from "@/lib/utils";
 
 import { transactionsToCsv } from "@/lib/finance-export";
@@ -43,12 +45,13 @@ import { transactionsToCsv } from "@/lib/finance-export";
 type TypeFilter = "todas" | TransactionType;
 
 export function FinancasPage() {
-  const { data } = useStore();
+  const { data, updateTransaction } = useStore();
   const [monthOffset, setMonthOffset] = useState(0);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("todas");
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"todas" | "pendentes" | "concluidas">("todas");
 
   const activeDate = addMonths(new Date(), monthOffset);
   const activeMonth = monthKey(activeDate);
@@ -60,12 +63,15 @@ export function FinancasPage() {
   );
 
   const income = sum(
-    monthTransactions.filter((transaction) => transaction.type === "receita").map((t) => t.amount),
+    monthTransactions.filter((transaction) => transaction.done !== false && transaction.type === "receita").map((t) => t.amount),
   );
   const expense = sum(
-    monthTransactions.filter((transaction) => transaction.type === "despesa").map((t) => t.amount),
+    monthTransactions.filter((transaction) => transaction.done !== false && transaction.type === "despesa").map((t) => t.amount),
   );
   const balance = income - expense;
+  const pendingIncome = sum(monthTransactions.filter((t) => t.done === false && t.type === "receita").map((t) => t.amount));
+  const pendingExpense = sum(monthTransactions.filter((t) => t.done === false && t.type === "despesa").map((t) => t.amount));
+  const overdueCount = data.transactions.filter((t) => t.done === false && t.date < todayISO()).length;
   const budget = data.settings.monthlyBudget;
   const budgetUsage = budget > 0 ? percent(expense, budget) : 0;
   const budgetTone = budgetUsage >= 100 ? "red" : budgetUsage >= 75 ? "yellow" : "green";
@@ -73,7 +79,7 @@ export function FinancasPage() {
   const expenseSlices = useMemo(() => {
     const grouped = new Map<string, number>();
     for (const transaction of monthTransactions) {
-      if (transaction.type !== "despesa") continue;
+      if (transaction.done === false || transaction.type !== "despesa") continue;
       grouped.set(transaction.category, (grouped.get(transaction.category) ?? 0) + transaction.amount);
     }
     return [...grouped.entries()]
@@ -86,7 +92,7 @@ export function FinancasPage() {
       Array.from({ length: 6 }, (_, index) => {
         const date = addMonths(activeDate, -(5 - index));
         const key = monthKey(date);
-        const rows = data.transactions.filter((transaction) => transaction.date.slice(0, 7) === key);
+        const rows = data.transactions.filter((transaction) => transaction.done !== false && transaction.date.slice(0, 7) === key);
         return {
           key,
           label: monthShort(date),
@@ -102,11 +108,13 @@ export function FinancasPage() {
     return sortTransactions(
       monthTransactions.filter((transaction) => {
         if (typeFilter !== "todas" && transaction.type !== typeFilter) return false;
+        if (statusFilter === "pendentes" && transaction.done !== false) return false;
+        if (statusFilter === "concluidas" && transaction.done === false) return false;
         if (!term) return true;
         return `${transaction.description} ${transaction.category}`.toLowerCase().includes(term);
       }),
     );
-  }, [monthTransactions, typeFilter, search]);
+  }, [monthTransactions, typeFilter, search, statusFilter]);
 
   const groupedTransactions = useMemo(() => {
     const groups = new Map<string, Transaction[]>();
@@ -143,29 +151,20 @@ export function FinancasPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page finance-page">
       <div className="page-header">
         <div className="page-heading">
           <Breadcrumb segments={[{ label: "financas.db" }]} />
           <h1 className="page-title">Finanças</h1>
           <p className="page-subtitle">
             {balance >= 0
-              ? `Você fechou ${monthLabel(activeDate)} com saldo positivo.`
+              ? `Saldo realizado de ${monthLabel(activeDate)} positivo.`
               : `Atenção: ${monthLabel(activeDate)} está no negativo.`}{" "}
             {monthTransactions.length} movimentaç{monthTransactions.length === 1 ? "ão" : "ões"} no
             período.
           </p>
         </div>
         <div className="page-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={filteredTransactions.length === 0}
-            title="Exportar as movimentações do mês que correspondem aos filtros atuais"
-            onClick={() => downloadTextFile(`financas-${activeMonth}.csv`, transactionsToCsv(filteredTransactions), "text/csv;charset=utf-8")}
-          >
-            <Download size={14} /> Exportar CSV
-          </button>
           <div className="month-switcher">
             <button
               type="button"
@@ -174,11 +173,10 @@ export function FinancasPage() {
             >
               <ChevronLeft size={14} />
             </button>
-            <span className="month-label">{monthLabel(activeDate)}</span>
+            <span className="month-label"><span className="month-full">{monthLabel(activeDate)}</span><span className="month-compact">{activeMonth.slice(5)}/{activeMonth.slice(0, 4)}</span></span>
             <button
               type="button"
-              onClick={() => setMonthOffset((offset) => Math.min(0, offset + 1))}
-              disabled={isCurrentMonth}
+              onClick={() => setMonthOffset((offset) => offset + 1)}
               aria-label="Próximo mês"
             >
               <ChevronRight size={14} />
@@ -193,9 +191,8 @@ export function FinancasPage() {
               </button>
             ) : null}
           </div>
-          <button type="button" className="btn btn-primary" onClick={openNew}>
-            <Plus size={14} />
-            Nova movimentação
+          <button type="button" className="btn btn-primary compact-add finance-add" onClick={openNew} aria-label="Nova movimentação" title="Nova movimentação">
+            <span className="finance-add-symbol" aria-hidden="true">+$</span><span className="add-label">Nova movimentação</span>
           </button>
         </div>
       </div>
@@ -207,7 +204,7 @@ export function FinancasPage() {
               <div>
                 <div className="balance-label">
                   <Wallet size={11} />
-                  saldo em {monthShort(activeDate)}
+                  saldo realizado em {monthShort(activeDate)}
                 </div>
                 <div className={`balance-value${balance < 0 ? " negative" : ""}`}>
                   {formatCurrency(balance)}
@@ -218,19 +215,24 @@ export function FinancasPage() {
                 <div className="finance-kpi">
                   <div className="finance-kpi-label">
                     <ArrowDownLeft size={10} style={{ color: "var(--green)" }} />
-                    Receitas
+                    Recebido
                   </div>
                   <div className="finance-kpi-value positive">{formatCurrency(income)}</div>
                 </div>
                 <div className="finance-kpi">
                   <div className="finance-kpi-label">
                     <ArrowUpRight size={10} style={{ color: "var(--red)" }} />
-                    Despesas
+                    Pago
                   </div>
                   <div className="finance-kpi-value negative">{formatCurrency(expense)}</div>
                 </div>
               </div>
 
+              <div className="finance-kpis">
+                <div className="finance-kpi"><div className="finance-kpi-label">A receber</div><div className="finance-kpi-value positive">{formatCurrency(pendingIncome)}</div></div>
+                <div className="finance-kpi"><div className="finance-kpi-label">A pagar</div><div className="finance-kpi-value negative">{formatCurrency(pendingExpense)}</div></div>
+              </div>
+              {overdueCount > 0 ? <span className="tx-overdue">{overdueCount} {overdueCount === 1 ? "conta vencida" : "contas vencidas"} em todos os meses</span> : null}
               {budget > 0 ? (
                 <div className="budget-block">
                   <div className="budget-top">
@@ -334,6 +336,9 @@ export function FinancasPage() {
         </div>
       </div>
 
+      <div className="chips scroll" role="group" aria-label="Status das movimentações">
+        {(["todas", "pendentes", "concluidas"] as const).map((status) => <button key={status} type="button" className={`chip${statusFilter === status ? " active" : ""}`} aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)}>{status === "todas" ? "Todos os status" : status === "pendentes" ? "Pendentes" : "Concluídas"}</button>)}
+      </div>
       <Panel
         title="Movimentações"
         subtitle={`${filteredTransactions.length} ${filteredTransactions.length === 1 ? "registro" : "registros"}`}
@@ -344,12 +349,13 @@ export function FinancasPage() {
             Nova
           </button>
         }
+        flush
       >
         {groupedTransactions.length > 0 ? (
           <div className="tx-groups">
             {groupedTransactions.map(([date, transactions]) => {
               const dayNet = sum(
-                transactions.map((transaction) =>
+                transactions.filter((transaction) => transaction.done !== false).map((transaction) =>
                   transaction.type === "receita" ? transaction.amount : -transaction.amount,
                 ),
               );
@@ -362,10 +368,11 @@ export function FinancasPage() {
                     </span>
                   </div>
                   {transactions.map((transaction) => (
+                    <div className="tx-entry" key={transaction.id}>
+                    <button type="button" className={`task-check tx-check${transaction.done !== false ? " checked" : ""}`} aria-label={`${transaction.done === false ? "Concluir" : "Reabrir"}: ${transaction.description}`} aria-pressed={transaction.done !== false} onClick={() => updateTransaction(transaction.id, { ...transaction, done: transaction.done === false })}><Check size={13} strokeWidth={3} /></button>
                     <button
                       type="button"
                       className="tx-row"
-                      key={transaction.id}
                       onClick={() => {
                         setEditing(transaction);
                         setFormOpen(true);
@@ -389,7 +396,7 @@ export function FinancasPage() {
                             className="cat-dot"
                             style={{ "--cat-color": categoryColor(transaction.category) } as React.CSSProperties}
                           />
-                          {transaction.category}
+                          {transaction.category} · <span className={transaction.done === false && transaction.date < todayISO() ? "tx-overdue" : ""}>{transaction.done !== false ? (transaction.type === "receita" ? "Recebido" : "Pago") : transaction.date < todayISO() ? "Vencido" : "Pendente"}</span>
                         </span>
                       </span>
                       <span className={`tx-amount${transaction.type === "receita" ? " income" : ""}`}>
@@ -397,6 +404,7 @@ export function FinancasPage() {
                         {formatCurrency(transaction.amount)}
                       </span>
                     </button>
+                    </div>
                   ))}
                 </div>
               );
@@ -405,9 +413,9 @@ export function FinancasPage() {
         ) : (
           <EmptyState
             icon={<Receipt size={17} />}
-            title={search || typeFilter !== "todas" ? "Nada encontrado" : "Mês sem movimentações"}
+            title={search || typeFilter !== "todas" || statusFilter !== "todas" ? "Nada encontrado" : "Mês sem movimentações"}
             text={
-              search || typeFilter !== "todas"
+              search || typeFilter !== "todas" || statusFilter !== "todas"
                 ? "Ajuste o filtro ou limpe a busca."
                 : "Lance a primeira receita ou despesa deste mês."
             }
@@ -419,6 +427,18 @@ export function FinancasPage() {
           />
         )}
       </Panel>
+
+      <div className="finance-export-row">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={filteredTransactions.length === 0}
+            title="Exportar as movimentações do mês que correspondem aos filtros atuais"
+            onClick={() => downloadTextFile(`financas-${activeMonth}.csv`, transactionsToCsv(filteredTransactions), "text/csv;charset=utf-8")}
+          >
+            <Download size={14} /> Exportar CSV
+          </button>
+      </div>
 
       <TransactionFormModal
         open={formOpen}

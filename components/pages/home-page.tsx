@@ -4,13 +4,10 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
-  ExternalLink,
   Info,
   ListTodo,
-  Music2,
   Plus,
   Receipt,
-  RefreshCw,
   ShoppingCart,
   Target,
   TrendingDown,
@@ -19,7 +16,8 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { withBasePath } from "@/lib/base-path";
 import { DonutChart, DonutLegend } from "@/components/charts/donut-chart";
 import { TransactionFormModal } from "@/components/finance/transaction-form";
 import { MediaFormModal } from "@/components/media/media-form";
@@ -29,8 +27,6 @@ import { TaskRow } from "@/components/tasks/task-row";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
-import { useAuth } from "@/components/auth-provider";
-import { hapticTap } from "@/lib/native";
 import { useStore } from "@/lib/store";
 import type { Task } from "@/lib/types";
 import { categoryColor, SHOPPING_CATEGORY_COLORS } from "@/lib/constants";
@@ -39,8 +35,6 @@ import {
   formatCurrency,
   formatDateLong,
   formatGoalValue,
-  formatRelativeTime,
-  getDomain,
   getGreeting,
   isDoneToday,
   monthKey,
@@ -68,28 +62,21 @@ export function HomePage() {
     toggleShoppingItem,
     dismissDemoBanner,
     clearAll,
-    syncNow,
-    cloudConfigured,
   } = useStore();
-  const { user } = useAuth();
   const [modal, setModal] = useState<HomeModal>(null);
+  const [showFocusVideo, setShowFocusVideo] = useState(false);
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setShowFocusVideo(!preference.matches && !document.hidden);
+    update();
+    preference.addEventListener("change", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      preference.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    void hapticTap();
-    try {
-      if (cloudConfigured && user) {
-        await syncNow();
-      }
-    } catch {
-      // Ignora
-    } finally {
-      window.location.reload();
-    }
-  };
-
   const firstName = data.settings.name.trim().split(/\s+/)[0] || "por aí";
   const greeting = getGreeting();
   const now = new Date();
@@ -121,14 +108,14 @@ export function HomePage() {
   const monthTransactions = useMemo(
     () =>
       data.transactions.filter(
-        (transaction) => transaction.date.slice(0, 7) === month,
+        (transaction) => transaction.done !== false && transaction.date.slice(0, 7) === month,
       ),
     [data.transactions, month],
   );
   const previousTransactions = useMemo(
     () =>
       data.transactions.filter(
-        (transaction) => transaction.date.slice(0, 7) === previousMonth,
+        (transaction) => transaction.done !== false && transaction.date.slice(0, 7) === previousMonth,
       ),
     [data.transactions, previousMonth],
   );
@@ -175,13 +162,6 @@ export function HomePage() {
     () => sum(pendingShopping.map((item) => (item.price ?? 0) * item.quantity)),
     [pendingShopping],
   );
-  const recentMedia = useMemo(
-    () =>
-      [...data.media]
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, 3),
-    [data.media],
-  );
   const goals = useMemo(() => sortGoals(data.goals), [data.goals]);
   const goalsAverage = useMemo(
     () =>
@@ -220,16 +200,18 @@ export function HomePage() {
           </span>
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-primary compact-add"
+            aria-label="Criar tarefa" title="Criar tarefa"
             onClick={() => setModal({ type: "task" })}
           >
-            <Plus size={16} />
-            Criar tarefa
+            <Plus size={20} aria-hidden="true" />
+            <span className="add-label">Criar tarefa</span>
           </button>
         </div>
       </header>
 
       <section className="focus-card" aria-label="Foco e progresso das tarefas">
+        {showFocusVideo ? <video className="focus-fire-video" src={withBasePath("/videos/focus-fire.mp4")} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1} /> : null}
         <div className="focus-progress">
           <svg viewBox="0 0 88 88" aria-hidden="true">
             <circle cx="44" cy="44" r="36" className="focus-track" />
@@ -307,28 +289,6 @@ export function HomePage() {
       ) : null}
 
       <div className="quick-actions" aria-label="Ações rápidas">
-        <button
-          type="button"
-          className="quick-action"
-          onClick={handleRefresh}
-          disabled={refreshing}
-          title="Atualizar feed e dados"
-        >
-          <RefreshCw
-            size={14}
-            className={refreshing ? "spin" : ""}
-            style={{ color: "var(--teal)" }}
-          />
-          Atualizar
-        </button>
-        <button
-          type="button"
-          className="quick-action"
-          onClick={() => setModal({ type: "task" })}
-        >
-          <ListTodo size={14} style={{ color: "var(--yellow)" }} />
-          Nova tarefa
-        </button>
         <button
           type="button"
           className="quick-action"
@@ -463,42 +423,43 @@ export function HomePage() {
                 </>
               ) : undefined
             }
+            flush
           >
-            {totalTasks > 0 ? (
-              <div className="task-progress-line" aria-hidden="true">
-                <span style={{ width: `${taskProgress}%` }} />
-              </div>
-            ) : null}
-            {topTasks.length > 0 ? (
-              <div className="task-list">
-                {topTasks.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    onToggle={toggleTask}
-                    onEdit={(selected) =>
-                      setModal({ type: "task", task: selected })
-                    }
-                    showChevron
-                  />
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={<ListTodo size={17} />}
-                title="Nada pendente"
-                text="Sua lista está limpa. Aproveite ou capture a próxima ideia."
-                action={
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-secondary"
-                    onClick={() => setModal({ type: "task" })}
-                  >
-                    <Plus size={12} /> Nova tarefa
-                  </button>
-                }
-              />
-            )}
+          {totalTasks > 0 ? (
+            <div className="task-progress-line" aria-hidden="true">
+              <span style={{ width: `${taskProgress}%` }} />
+            </div>
+          ) : null}
+          {topTasks.length > 0 ? (
+            <div className="task-list">
+              {topTasks.map((task) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  onToggle={toggleTask}
+                  onEdit={(selected) =>
+                    setModal({ type: "task", task: selected })
+                  }
+                  showChevron
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={<ListTodo size={17} />}
+              title="Nada pendente"
+              text="Sua lista está limpa. Aproveite ou capture a próxima ideia."
+              action={
+                <button
+                  type="button"
+                  className="btn btn-sm btn-secondary"
+                  onClick={() => setModal({ type: "task" })}
+                >
+                  <Plus size={12} /> Nova tarefa
+                </button>
+              }
+            />
+          )}
           </Panel>
         </div>
 
@@ -657,6 +618,7 @@ export function HomePage() {
                 </>
               ) : undefined
             }
+            flush
           >
             {pendingShopping.length > 0 ? (
               <div className="shop-list">
@@ -713,70 +675,6 @@ export function HomePage() {
           </Panel>
         </div>
 
-        <div className="col-12">
-          <Panel
-            title="Midiateca"
-            subtitle={`${data.media.length} links salvos`}
-            dotColor="var(--purple)"
-            action={
-              <Link href="/midia" className="panel-action">
-                Abrir midiateca <ChevronRight size={11} />
-              </Link>
-            }
-          >
-            {recentMedia.length > 0 ? (
-              <div className="panel-body flush">
-                {recentMedia.map((item) => (
-                  <a
-                    key={item.id}
-                    className="music-row"
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    <span className="music-art">
-                      {item.kind === "video" ? (
-                        <Video size={16} />
-                      ) : (
-                        <Music2 size={16} />
-                      )}
-                    </span>
-                    <span className="music-info">
-                      <span className="music-title">{item.title}</span>
-                      <span className="music-sub">
-                        {getDomain(item.url)} ·{" "}
-                        {formatRelativeTime(item.createdAt)}
-                        {item.tags.length > 0
-                          ? ` · ${item.tags.slice(0, 2).join(" · ")}`
-                          : ""}
-                      </span>
-                    </span>
-                    <ExternalLink
-                      size={13}
-                      className="muted"
-                      style={{ flex: "none" }}
-                    />
-                  </a>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={<Video size={17} />}
-                title="Nenhum link salvo"
-                text="Guarde aquele vídeo ou playlist que você sempre esquece onde viu."
-                action={
-                  <button
-                    className="btn btn-sm btn-secondary"
-                    type="button"
-                    onClick={() => setModal({ type: "media" })}
-                  >
-                    <Plus size={12} /> Salvar link
-                  </button>
-                }
-              />
-            )}
-          </Panel>
-        </div>
       </div>
 
       <TaskFormModal
