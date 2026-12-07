@@ -2032,3 +2032,12 @@ select.input {
   .home-page .stat-value, .home-page .stat-value.small { font-size: 20px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
   .home-page .stat-meta { display: none; }
 }
+
+/* Mobile navigation: native horizontal swipe, no visible scrollbar. */
+@media (max-width: 999px) {
+  .mobile-dock { justify-content: flex-start; gap: 3px; padding-inline: 4px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scroll-padding-inline: 4px; }
+  .mobile-dock::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .mobile-dock .dock-item { flex: 0 0 clamp(72px, 19vw, 96px); min-width: 0; min-height: 52px; scroll-snap-align: start; padding-inline: 3px; }
+  .mobile-dock .dock-item span { font-size: 10px; white-space: nowrap; letter-spacing: -.025em; }
+  .mobile-dock .dock-item:focus-visible { outline-offset: -3px; }
+}

@@ -1,7 +1,6 @@
 import {
   Home,
   ListTodo,
-  MoreHorizontal,
   FolderOpen,
   Settings,
   ShoppingCart,
@@ -89,13 +88,7 @@ export const SETTINGS_ITEM = {
   keywords: "ajustes preferências tema dados",
 } as const;
 
-export const MOBILE_NAV = [
-  { ...NAV_ITEMS[0], label: "Início" },
-  { ...NAV_ITEMS[1], label: "Tarefas", badge: "tasks" as const },
-  { ...NAV_ITEMS[2], label: "Compras", badge: "shopping" as const },
-  { ...NAV_ITEMS[3], label: "Finanças" },
-  { href: "/mais", label: "Mais", file: "mais", icon: MoreHorizontal, color: "#9d9d9d" },
-] as const;
+export const MOBILE_NAV = [...NAV_ITEMS, SETTINGS_ITEM] as const;
 
 export const SECONDARY_PATHS = ["/midia", "/biblioteca", "/metas", "/notas", "/configuracoes", "/mais", "/ferramentas"];
 

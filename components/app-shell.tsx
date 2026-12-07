@@ -24,7 +24,6 @@ import {
   isActivePath,
   NAV_ITEMS,
   MOBILE_NAV,
-  SECONDARY_PATHS,
   SETTINGS_ITEM,
 } from "@/components/nav";
 import { stripBasePath } from "@/lib/base-path";
@@ -324,6 +323,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
+  const dockRef = useRef<HTMLElement>(null);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -407,6 +407,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [normalizedPath, router]);
 
+  useEffect(() => {
+    const dock = dockRef.current;
+    const active = dock?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!dock || !active || !dock.clientWidth) return;
+    const bounds = dock.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.left < bounds.left || item.right > bounds.right) {
+      const left = dock.scrollLeft + item.left - bounds.left - (dock.clientWidth - item.width) / 2;
+      dock.scrollTo({ left, behavior: "instant" });
+    }
+  }, [normalizedPath, hydrated, authLoading, introReady, cloudPhase]);
+
   if (!hydrated || authLoading || !introReady) {
     return <BootScreen />;
   }
@@ -445,14 +457,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <StatusBar />
-      <nav className="mobile-dock" aria-label="Navegação principal">
+      <nav ref={dockRef} className="mobile-dock" aria-label="Navegação principal">
         {MOBILE_NAV.map((item) => {
-          const active =
-            item.href === "/mais"
-              ? SECONDARY_PATHS.some((path) =>
-                  isActivePath(normalizedPath, path),
-                )
-              : isActivePath(normalizedPath, item.href);
+          const active = isActivePath(normalizedPath, item.href);
           const Icon = item.icon;
           return (
             <Link
