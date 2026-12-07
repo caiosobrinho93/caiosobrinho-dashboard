@@ -8,6 +8,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { ShoppingFormModal } from "@/components/shopping/shopping-form";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
@@ -165,6 +166,7 @@ export function ComprasPage() {
           </p>
         </div>
         <div className="page-actions">
+          <Link className="btn btn-secondary" href="/ferramentas/mercado"><ShoppingCart size={15}/> Catálogo</Link>
           <button type="button" className="btn btn-primary compact-add" onClick={openNew} aria-label="Adicionar item" title="Adicionar item">
             <Plus size={20} aria-hidden="true" /> <span className="add-label">Adicionar item</span>
           </button>

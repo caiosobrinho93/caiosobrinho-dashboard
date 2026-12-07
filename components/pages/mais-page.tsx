@@ -14,6 +14,7 @@ import {
   Target,
   UserRound,
   Video,
+  Wrench,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
@@ -98,6 +99,7 @@ export function MaisPage() {
       </div>
 
       <div className="hub-grid">
+        <Link href="/ferramentas" className="hub-card" style={{ "--hub-color": "var(--accent)" } as React.CSSProperties}><span className="hub-icon"><Wrench size={15}/></span><span className="hub-card-title">Ferramentas<ArrowUpRight size={12} className="hub-arrow"/></span><span className="hub-card-meta">Mercado, assinaturas e cálculos financeiros</span></Link>
         <Link
           href="/midia"
           className="hub-card"

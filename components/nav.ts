@@ -9,6 +9,7 @@ import {
   Target,
   Video,
   Wallet,
+  Wrench,
 } from "lucide-react";
 
 export const NAV_ITEMS = [
@@ -76,6 +77,7 @@ export const NAV_ITEMS = [
     color: "#dcdcaa",
     keywords: "anotações ideias rascunhos",
   },
+  { href: "/ferramentas", label: "Ferramentas", file: "ferramentas", icon: Wrench, color: "#22d3ee", keywords: "mercado catálogo presets assinaturas calculadora utilitários" },
 ] as const;
 
 export const SETTINGS_ITEM = {
@@ -95,7 +97,7 @@ export const MOBILE_NAV = [
   { href: "/mais", label: "Mais", file: "mais", icon: MoreHorizontal, color: "#9d9d9d" },
 ] as const;
 
-export const SECONDARY_PATHS = ["/midia", "/biblioteca", "/metas", "/notas", "/configuracoes", "/mais"];
+export const SECONDARY_PATHS = ["/midia", "/biblioteca", "/metas", "/notas", "/configuracoes", "/mais", "/ferramentas"];
 
 export function isActivePath(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
