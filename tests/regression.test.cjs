@@ -93,3 +93,6 @@ test('financial status preserves existing transactions and pending accounts',()=
 const {createEmptyData,withoutGuestDemo}=require('../lib/seed.ts');
 test('new dashboard starts empty and has no demo budget',()=>{const d=createEmptyData();for(const key of ['tasks','shopping','transactions','media','goals','notes'])assert.deepEqual(d[key],[]);assert.equal(d.settings.monthlyBudget,0);assert.equal(d.settings.demoBannerDismissed,true);});
 test('legacy demo records are filtered only from guest storage without removing real local records',()=>{const d=normalizeDashboardData({tasks:[{id:'seed-task-1',title:'example'},{id:'real-task',title:'real'}],settings:{name:'Personal',monthlyBudget:200}});const clean=withoutGuestDemo(d);assert.equal(clean.tasks.length,1);assert.equal(clean.tasks[0].title,'real');assert.equal(clean.settings.monthlyBudget,200);assert.equal(d.tasks.length,2);});
+
+const {pullDistance,shouldRefresh}=require('../lib/pull-refresh.ts');
+test('pull refresh ignores upward and sideways gestures and requires a deliberate pull',()=>{assert.equal(pullDistance(100,30),0);assert.equal(pullDistance(0,-100),0);assert.equal(shouldRefresh(pullDistance(0,80)),false);assert.equal(shouldRefresh(pullDistance(10,150)),true);assert.equal(pullDistance(0,1000),108);});

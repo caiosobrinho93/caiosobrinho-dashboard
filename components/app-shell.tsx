@@ -29,6 +29,8 @@ import {
 import { stripBasePath } from "@/lib/base-path";
 import { hideNativeSplash, hapticTap, isNativeApp } from "@/lib/native";
 import { useStore } from "@/lib/store";
+import { usePullRefresh } from "@/components/use-pull-refresh";
+import { PULL_THRESHOLD } from "@/lib/pull-refresh";
 
 const TITLES: Record<string, string> = {
   "/": "Início",
@@ -325,19 +327,29 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mainRef = useRef<HTMLElement>(null);
   const dockRef = useRef<HTMLElement>(null);
 
+  const refreshLock = useRef(false);
+  const [refreshMessage,setRefreshMessage]=useState("");
   const handleRefresh = async () => {
+    if(refreshLock.current)return;
+    refreshLock.current=true;
     setRefreshing(true);
+    setRefreshMessage("");
     void hapticTap();
     try {
+      if(!navigator.onLine)throw Error("Sem conexão. Seus dados locais foram preservados.");
       if (cloudConfigured && user) {
-        await syncNow();
+        const result=await syncNow();
+        if(!result.ok)throw Error(result.message);
       }
-    } catch {
-      // Ignora erro
-    } finally {
+      // Full navigation revalidates HTML and loads the current deployment's hashed assets.
       window.location.reload();
+    } catch(error) {
+      setRefreshMessage(error instanceof Error?error.message:"Não foi possível atualizar. Tente novamente.");
+      setRefreshing(false);
+      refreshLock.current=false;
     }
   };
+  const pull=usePullRefresh(mainRef,hydrated&&!authLoading&&introReady&&!isAuthRoute&&(!cloudConfigured||cloudPhase==="ready")&&!menuOpen&&!paletteOpen,refreshing,handleRefresh,normalizedPath);
 
   const pendingTasks = data.tasks.filter((task) => !task.done).length;
   const pendingShopping = data.shopping.filter((item) => !item.done).length;
@@ -452,6 +464,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           name={data.settings.name}
         />
         <main className="app-main" id="conteudo" ref={mainRef}>
+          {pull>0||refreshing?<div className="pull-refresh-indicator" role="status" style={{transform:`translate(-50%, ${refreshing?12:Math.max(-48,pull-60)}px)`}}><RefreshCw size={17} className={refreshing?"spin":""} style={{rotate:refreshing?"0deg":`${pull*3}deg`}}/><span>{refreshing?"Atualizando…":pull>=PULL_THRESHOLD?"Solte para atualizar":"Puxe para atualizar"}</span></div>:null}
+          {refreshMessage?<div className="pull-refresh-message" role="alert">{refreshMessage}<button type="button" onClick={()=>setRefreshMessage("")} aria-label="Fechar aviso">×</button></div>:null}
           <div className="content">{children}</div>
         </main>
       </div>

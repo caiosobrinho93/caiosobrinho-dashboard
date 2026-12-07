@@ -2041,3 +2041,12 @@ select.input {
   .mobile-dock .dock-item span { font-size: 10px; white-space: nowrap; letter-spacing: -.025em; }
   .mobile-dock .dock-item:focus-visible { outline-offset: -3px; }
 }
+
+/* Installed PWA: custom touch refresh without competing with Chrome's native gesture. */
+@media (max-width:999px) {
+ html:has(.app-shell) { overscroll-behavior-y: contain; }
+ .pull-refresh-indicator { position:fixed; top:calc(64px + var(--safe-top)); left:50%; z-index:75; pointer-events:none; display:flex; align-items:center; gap:8px; border:1px solid var(--accent-border); border-radius:999px; background:var(--bg-elevated); color:var(--accent); padding:9px 14px; box-shadow:0 5px 20px #0005; white-space:nowrap; font-size:11px; }
+}
+.pull-refresh-message { position:fixed; top:calc(76px + var(--safe-top)); left:50%; transform:translateX(-50%); z-index:85; display:flex; align-items:center; gap:12px; width:max-content; max-width:calc(100vw - 32px); background:var(--bg-elevated); border:1px solid var(--border); border-radius:12px; padding:12px 14px; font-size:12px; box-shadow:var(--shadow); }
+.pull-refresh-message button { color:var(--text); background:none; border:0; font-size:20px; cursor:pointer; }
+@media(min-width:1000px){.pull-refresh-indicator{display:none}}
